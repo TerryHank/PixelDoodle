@@ -1,0 +1,58 @@
+/*postcss-pxtransform disable*/
+
+.warehouse-native-control {
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 2px solid #c87825;
+  border-radius: 8px;
+  background: #fffaf3;
+  color: #5e3a1c;
+  font: inherit;
+  font-size: 12px;
+}
+
+.warehouse-native-button {
+  appearance: none;
+  cursor: pointer;
+}
+
+.warehouse-filter-row .warehouse-native-select,
+.warehouse-top-actions .warehouse-native-input,
+.warehouse-adjust-panel > .warehouse-native-input,
+.warehouse-settings-card .warehouse-native-input {
+  width: 100%;
+}
+
+.warehouse-top-actions .warehouse-native-button,
+.warehouse-inventory-footer .warehouse-native-button:first-child,
+.warehouse-import-footer .warehouse-native-button:first-child {
+  background: #f4c36f;
+  font-weight: 800;
+}
+
+.warehouse-adjust-panel > .warehouse-native-input {
+  margin-top: 9px;
+  background: #fff;
+}
+
+.warehouse-quantity-buttons .warehouse-native-button {
+  min-height: 29px;
+  padding: 0 2px;
+  font-size: 10px;
+}
+
+.warehouse-import-actions label .warehouse-native-file {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+}
+
+.warehouse-manual-row > .warehouse-native-control {
+  width: 100%;
+}
+
+.warehouse-settings-card .warehouse-native-input {
+  text-align: center;
+}

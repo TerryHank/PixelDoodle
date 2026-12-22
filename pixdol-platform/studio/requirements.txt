@@ -1,0 +1,11 @@
+fastapi
+uvicorn
+bleak
+httpx
+pillow
+pillow-heif
+python-multipart
+requests
+numpy
+cryptography
+qrcode

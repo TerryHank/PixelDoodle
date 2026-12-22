@@ -1,0 +1,43 @@
+/*postcss-pxtransform disable*/
+.pd-shade{position:fixed;inset:0;background:#33253b77;backdrop-filter:blur(6px);z-index:100045;display:grid;place-items:center;padding:14px;box-sizing:border-box}
+.pd-sheet{width:min(420px,100%);max-height:88dvh;background:#fffaf2;border:2px solid #6a3924;border-radius:24px;box-shadow:0 5px #643c27;overflow:auto;padding:18px;box-sizing:border-box;color:#402817;text-align:left;line-height:1.5;font:14px/1.5 system-ui,sans-serif}
+.pd-sheet [type="button"],[data-studio-action]{appearance:none;border:none;cursor:pointer;padding:10px 12px;font:600 14px/1.45 system-ui,sans-serif;border-radius:13px;background:#fff;color:#64351f;margin:0}
+.pd-sheet [type="button"]:disabled{opacity:.55}
+.pd-heading,.pd-overview,.pd-work,.pd-tabs,.pd-pay{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.pd-heading{font-size:20px;font-weight:800}
+.pd-heading [type="button"]{font-size:23px;background:transparent;padding:0 8px}
+.pd-sheet small{display:block;color:#88654e;font-size:11px;overflow-wrap:anywhere;margin-top:3px}
+.pd-tabs{padding:4px;background:#f6e8d7;border-radius:15px;margin:16px 0;gap:2px}
+.pd-tabs [type="button"]{background:transparent;flex:1;white-space:nowrap;font-size:13px;padding:9px 4px}
+.pd-tabs [type="button"][aria-pressed=true]{background:white;box-shadow:0 2px 4px #89542318}
+.pd-overview,.pd-ticket{padding:15px;background:#fff0cd;border:1px solid #eac790;border-radius:16px;margin-bottom:12px}
+.pd-overview strong{font-size:22px;font-weight:800;white-space:nowrap}
+.pd-sheet .pd-primary,.pd-sheet .pd-outline{display:block;width:100%;padding:12px;font-size:15px;margin-top:12px}
+.pd-sheet .pd-primary{background:#743ed7;color:white;box-shadow:0 3px #5025a1}
+.pd-sheet .pd-pay [type="button"]{background:#158358;color:white;flex:1;margin:10px 0 0}
+.pd-sheet .pd-pay [type="button"]+[type="button"]{background:#2768cf}
+.pd-sheet p{margin:12px 0;color:#79513e;font-size:13px}
+.pd-sheet .pd-notice{color:#75491a;background:#ffedb1;padding:8px 10px;border-radius:10px}
+.pd-ticket{background:#fff;border:1px solid #f1dbbf}
+.pd-sheet .pd-label,.pd-sheet .pd-select{display:block;width:100%;margin:8px 0 15px;font-weight:600}
+.pd-sheet .pd-select{border:1px solid #d5b99d;background:#fff;border-radius:10px;padding:11px;color:inherit;font-size:14px}
+.pd-work{width:100%;margin-top:8px!important;text-align:left}
+.pd-work span{overflow-wrap:anywhere}
+.pd-qr{display:block;margin:auto;width:min(190px,95%);border-radius:8px}
+[data-studio-action]{position:fixed;z-index:170;right:14px;top:calc(14px + env(safe-area-inset-top));border:2px solid #6b351b;background:#fff6d9;box-shadow:0 3px #77431f;font-size:13px;padding:8px 11px}
+.pd-shop-actions{display:flex;justify-content:center;gap:12px;margin:4px auto}
+.pd-shop-actions [type="button"]{border:2px solid #7c4225;background:#ffefbd;color:#582b21;box-shadow:0 2px #72371b;border-radius:12px;padding:7px 12px;font-size:13px;font-weight:700}
+.pd-shop-actions [type="button"]:last-child{background:#ece4ff;color:#602b95}
+
+.pixel-editor .pixel-editor__header:has(.pd-project){grid-template-columns:50px minmax(0,1fr) auto;gap:8px}
+.pixel-editor .pixel-editor__save-group:has(.pd-project){align-items:center;flex-wrap:nowrap;gap:4px}
+.pixel-editor .pixel-editor__save-group:has(.pd-project) .pixel-editor__local-status{display:none}
+.pixel-editor .pixel-editor__header .pixel-editor__save-button.pd-project{display:flex;align-items:center;justify-content:center;min-width:52px;width:auto;height:38px;min-height:38px;margin:0;padding:0 9px;background:#8d411f;color:white;border:2px solid #69331b;border-radius:12px;font:bold 14px/1.2 system-ui}
+@media(max-width:480px){
+  .pixel-editor .pixel-editor__header:has(.pd-project) .pixel-editor__title{font-size:23px}
+  .pixel-editor .pixel-editor__header:has(.pd-project) .pixel-editor__eyebrow{font-size:10px;letter-spacing:0}
+  .pixel-editor .pixel-editor__save-group:has(.pd-project) .pixel-editor__save-button:first-of-type{min-width:42px;width:44px;height:44px;min-height:44px}
+  .pixel-editor .pixel-editor__save-group:has(.pd-project) .pixel-editor__save-button img{height:44px;width:44px}
+  .pd-shop-actions{gap:6px;margin:0 auto 12px;justify-content:space-between}
+  .pd-shop-actions [type="button"]{padding:8px 10px;font-size:12px;white-space:nowrap;flex:1}
+}

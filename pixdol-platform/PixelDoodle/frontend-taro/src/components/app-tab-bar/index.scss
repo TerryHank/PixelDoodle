@@ -1,0 +1,64 @@
+.app-tab-bar {
+  backdrop-filter: blur(12PX);
+  background: rgba(248, 196, 111, 0.97);
+  border: 4PX solid #bd711d;
+  border-bottom: 0;
+  border-radius: 26PX 26PX 0 0;
+  bottom: 0;
+  display: flex;
+  left: 0;
+  padding: 10PX 16PX calc(env(safe-area-inset-bottom, 0px) + 8PX);
+  position: fixed;
+  right: 0;
+  z-index: var(--v13-tab-z, 1200);
+}
+
+.app-tab-bar__item {
+  align-items: center;
+  border-radius: 18PX;
+  color: #342619;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2PX;
+  justify-content: center;
+  min-height: 58PX;
+  transition: transform 0.16s ease, background-color 0.16s ease;
+}
+
+.app-tab-bar__item--hover {
+  background: rgba(255, 244, 210, 0.68);
+}
+
+.app-tab-bar__item--active {
+  background: rgba(255, 237, 174, 0.74);
+  color: #7a430e;
+  transform: translateY(-2PX);
+}
+
+.app-tab-bar__icon {
+  display: block;
+  width: 34PX;
+  height: 34PX;
+  transition: filter 0.16s ease, transform 0.16s ease;
+}
+
+.app-tab-bar__item--active.app-tab-bar__item--localGallery .app-tab-bar__icon,
+.app-tab-bar__item--active.app-tab-bar__item--profile .app-tab-bar__icon {
+  transform: scale(1.06);
+}
+
+.app-tab-bar__label {
+  font-size: 12PX;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+@media (min-width: 840PX) {
+  .app-tab-bar {
+    width: min(820PX, calc(100vw - 32PX));
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+  }
+}

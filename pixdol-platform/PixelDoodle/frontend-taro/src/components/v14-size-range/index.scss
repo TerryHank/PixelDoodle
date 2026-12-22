@@ -1,0 +1,63 @@
+.v14-size-range {
+  touch-action: none;
+  padding: 34rpx 28rpx;
+  border: 5rpx solid #c77622;
+  border-radius: 24rpx;
+  background: #ffad91;
+}
+
+.v14-size-range__track {
+  position: relative;
+  height: 40rpx;
+  margin: 8rpx 0;
+  border: 5rpx solid #fff;
+  border-radius: 999rpx;
+  background: #fff8ed;
+}
+
+.v14-size-range__selection {
+  position: absolute;
+  top: -1rpx;
+  bottom: -1rpx;
+  border-radius: 999rpx;
+  background: #f3c470;
+}
+
+.v14-size-range__mark {
+  position: absolute;
+  top: -2rpx;
+  z-index: 2;
+  width: 112rpx;
+  height: 34rpx;
+  margin-left: -56rpx;
+  color: #4b3622;
+  font-size: 20rpx;
+  line-height: 34rpx;
+  text-align: center;
+}
+
+.v14-size-range__mark::after {
+  position: absolute;
+  bottom: -9rpx;
+  left: 50%;
+  width: 2rpx;
+  height: 12rpx;
+  background: #a85c1d;
+  content: '';
+}
+
+.v14-size-range__thumb {
+  position: absolute;
+  z-index: 3;
+  width: 34rpx;
+  height: 22rpx;
+  margin-left: -17rpx;
+}
+
+.v14-size-range__thumb--max {
+  top: -30rpx;
+}
+
+.v14-size-range__thumb--min {
+  bottom: -30rpx;
+}

@@ -1,0 +1,37 @@
+.page-header { width: 100%; }
+.page-header__bar { position: relative; }
+.page-header__back {
+  position: fixed;
+  z-index: 1300;
+  left: 24rpx;
+  top: calc(env(safe-area-inset-top, 0px) + 8px);
+  width: 104rpx;
+  height: 104rpx;
+  min-width: 104rpx;
+  max-width: 104rpx;
+  min-height: 104rpx;
+  max-height: 104rpx;
+  flex: none;
+  overflow: hidden;
+  border-radius: 50%;
+}
+.page-header__back image { display: block; width: 104rpx; height: 104rpx; flex: none; }
+.page-header__title {
+  position: absolute;
+  left: 140rpx;
+  transform: translateY(-50%);
+  color: #75400e;
+  font-size: 38rpx;
+  font-weight: 850;
+  text-align: center;
+  line-height: 1.2;
+}
+.page-header__actions {
+  display: flex;
+  padding: 8rpx 24rpx 16rpx;
+  align-items: center;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 18rpx;
+}
+.page-header__actions > image { width: 104rpx; height: 104rpx; }

@@ -1,0 +1,28 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "skipLibCheck": true,
+    "strict": false,
+    "noEmit": true,
+    "esModuleInterop": true,
+    "lib": [
+      "DOM",
+      "ES2022"
+    ],
+    "baseUrl": ".",
+    "paths": {
+      "dayjs": [
+        "node_modules/dayjs"
+      ],
+      "element-plus": [
+        "node_modules/element-plus"
+      ]
+    }
+  },
+  "include": [
+    "*.ts",
+    "*.vue"
+  ]
+}

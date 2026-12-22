@@ -1,0 +1,48 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../../src/main/java/cn/iocoder/yudao/module/pixdol/usage",
+  "unit": "UsageKernel.java",
+  "language": "java",
+  "kind": "ffi",
+  "crate_name": "usage-rs",
+  "exports": [
+    {
+      "name": "aggregate",
+      "file": "UsageKernel.java",
+      "line": 15,
+      "params": [
+        {
+          "name": "days",
+          "ts_type": "int[]",
+          "optional": false,
+          "rest": false,
+          "native_type": "long[]"
+        },
+        {
+          "name": "devices",
+          "ts_type": "int[]",
+          "optional": false,
+          "rest": false,
+          "native_type": "long[]"
+        },
+        {
+          "name": "sessions",
+          "ts_type": "int[]",
+          "optional": false,
+          "rest": false,
+          "native_type": "long[]"
+        }
+      ],
+      "returns": "int[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false,
+      "native_return": "long[]",
+      "prototype": "cn.iocoder.yudao.module.pixdol.usage.UsageKernel.aggregate(long[] days, long[] devices, long[] sessions)"
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "end_state": "bindings"
+}

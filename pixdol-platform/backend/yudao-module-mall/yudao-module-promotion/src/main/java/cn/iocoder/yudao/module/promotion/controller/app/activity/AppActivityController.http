@@ -1,0 +1,5 @@
+### /promotion/activity/list-by-spu-id 获得单个商品，进行中的拼团、秒杀、砍价活动信息
+GET {{appApi}}/promotion/activity/list-by-spu-id?spuId=222
+Authorization: Bearer {{appToken}}
+Content-Type: application/json
+tenant-id: {{appTenantId}}

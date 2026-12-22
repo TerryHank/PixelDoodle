@@ -1,0 +1,69 @@
+.auth-page__scroll { height: calc(100vh - 132rpx); }
+
+.auth-avatar {
+  position: relative;
+  width: 174rpx;
+  height: 174rpx;
+  margin: 10rpx auto 34rpx;
+  border: 6rpx solid #fff;
+  border-radius: 50%;
+  background: #f4c36f;
+  box-shadow: 0 6rpx 18rpx rgba(115, 66, 20, .16);
+}
+
+.auth-avatar > image,
+.auth-avatar > img { width: 100% !important; height: 100% !important; border-radius: 50%; object-fit: cover; }
+
+.auth-avatar__camera {
+  position: absolute;
+  right: -4rpx;
+  bottom: 4rpx;
+  display: flex;
+  width: 54rpx;
+  height: 54rpx;
+  align-items: center;
+  justify-content: center;
+  border: 4rpx solid #fff;
+  border-radius: 50%;
+  background: #ce7d26;
+}
+
+.auth-avatar__camera text { color: #fff; font-size: 28rpx; font-weight: 900; }
+
+.auth-type-switch {
+  display: grid;
+  margin-bottom: 24rpx;
+  padding: 7rpx;
+  grid-template-columns: 1fr 1fr;
+  border: 4rpx solid #c87825;
+  border-radius: 999rpx;
+  background: #f0cb91;
+}
+
+.auth-type-switch--wechat { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+.auth-type-switch > view {
+  display: flex;
+  min-height: 68rpx;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999rpx;
+  font-size: 26rpx;
+  font-weight: 750;
+}
+
+.auth-type-switch > view.is-active { background: #bd6d20; color: #fff; }
+.auth-panel { padding: 18rpx 28rpx 30rpx; }
+.auth-code-row { display: grid; grid-template-columns: minmax(0, 1fr) 184rpx; gap: 16rpx; align-items: flex-end; }
+.auth-code-button { display: flex; min-height: 82rpx; align-items: center; justify-content: center; border: 3rpx solid #c87825; border-radius: 18rpx; background: #f4c36f; font-size: 24rpx; font-weight: 750; }
+
+.auth-wechat-panel { display: grid; min-height: 150rpx; padding: 28rpx 20rpx; place-items: center; gap: 14rpx; border: 3rpx solid #c87825; border-radius: 18rpx; background: #fff8e8; text-align: center; }
+.auth-wechat-panel__title { color: #75400e; font-size: 30rpx; font-weight: 800; }
+.auth-wechat-panel__copy { color: #9a5722; font-size: 22rpx; line-height: 1.5; }
+
+.auth-agreement { display: flex; margin-top: 26rpx; align-items: center; flex-wrap: wrap; gap: 8rpx; font-size: 23rpx; }
+.auth-agreement > view { display: flex; width: 34rpx; height: 34rpx; align-items: center; justify-content: center; border: 3rpx solid #b86c24; border-radius: 8rpx; background: #fff; }
+.auth-agreement > view.is-checked { background: #c87825; color: #fff; }
+.auth-agreement__link { color: #a9571c; text-decoration: underline; }
+.auth-notice { display: block; margin-top: 18rpx; color: #a54e1d; font-size: 23rpx; line-height: 1.5; }
+.auth-mode-actions { display: flex; margin-top: 24rpx; justify-content: space-between; color: #9a5722; font-size: 23rpx; }

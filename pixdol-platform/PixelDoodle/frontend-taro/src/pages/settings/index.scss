@@ -1,0 +1,43 @@
+.settings-page__scroll { height: calc(100vh - 154rpx); }
+.settings-list { overflow: hidden; border: 4rpx solid #c87825; border-radius: 28rpx; background: #fffaf3; }
+.settings-list__row { display: flex; min-height: 104rpx; padding: 0 26rpx; align-items: center; justify-content: space-between; gap: 20rpx; border-bottom: 2rpx solid #edd0a8; }
+.settings-list__row:last-child { border-bottom: 0; }
+.settings-list__row > view { display: flex; min-width: 0; flex-direction: column; gap: 7rpx; }
+.settings-list__row > view text:first-child { font-size: 28rpx; font-weight: 780; }
+.settings-list__row > view text:last-child { color: #9b6c40; font-size: 22rpx; }
+.settings-list__row.is-selected { background: #fae5bd; }
+.settings-list__check { color: #b7681f; font-size: 36rpx; font-weight: 900; }
+.settings-status { padding: 7rpx 14rpx; border-radius: 999rpx; background: #f6d7b7; color: #a4522b; font-size: 21rpx; white-space: nowrap; }
+.settings-status.is-ready { background: #def1dc; color: #397743; }
+.device-info-card { padding: 8rpx 28rpx; background: #fffaf3; }
+.device-info-card > view { display: grid; min-height: 84rpx; grid-template-columns: 180rpx minmax(0, 1fr); align-items: center; border-bottom: 2rpx solid #edd0a8; }
+.device-info-card > view:last-child { border-bottom: 0; }
+.device-info-card > view text:first-child { font-size: 25rpx; font-weight: 750; }
+.device-info-card > view text:last-child { overflow: hidden; color: #98602f; font-size: 23rpx; text-align: right; text-overflow: ellipsis; white-space: nowrap; }
+.share-token-card input { box-sizing: border-box; width: 100%; min-height: 90rpx; margin-top: 24rpx; padding: 0 22rpx; border: 3rpx solid #d18a3d; border-radius: 18rpx; background: #fffaf3; }
+.share-token-card__lead { font-size: 24rpx; line-height: 1.6; }
+.share-token-card__actions { display: grid; margin-top: 18rpx; grid-template-columns: 1fr 1fr; gap: 16rpx; }
+.share-token-card__actions > view { display: flex; min-height: 72rpx; align-items: center; justify-content: center; border: 3rpx solid #c87825; border-radius: 18rpx; background: #f4c36f; font-weight: 750; }
+.share-token-card__notice { display: block; margin-top: 18rpx; color: #9e4d20; font-size: 23rpx; }
+.share-token-result { margin-top: 20rpx; padding: 20rpx; border-radius: 18rpx; background: #fff7e7; }
+.share-token-result > text { display: block; margin-top: 6rpx; }
+.share-token-result > text:first-child { font-size: 28rpx; font-weight: 800; }
+.share-token-result > text:nth-child(2) { color: #95643b; font-size: 22rpx; }
+.external-image-grid { display: grid; margin-top: 20rpx; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16rpx; }
+.external-image-grid > view { overflow: hidden; border: 3rpx solid #d18a3d; border-radius: 18rpx; background: #fffaf3; }
+.external-image-grid image { display: block; width: 100%; height: 240rpx; background: #f2dfc1; }
+.external-image-grid text { display: block; padding: 14rpx; color: #75400e; font-size: 22rpx; font-weight: 760; text-align: center; }
+.disclaimer-card { background: #fffaf3; }
+.disclaimer-card > text { display: block; margin-bottom: 22rpx; font-size: 25rpx; line-height: 1.75; }
+.disclaimer-card__title { color: #75400e; font-size: 32rpx !important; font-weight: 850; text-align: center; }
+.settings-status-message { display: block; margin: 18rpx 8rpx; color: #9e4d20; font-size: 23rpx; line-height: 1.5; }
+.device-control-card { margin-top: 22rpx; background: #fffaf3; }
+.device-control-card > text { display: block; margin-bottom: 18rpx; color: #75400e; font-size: 28rpx; font-weight: 850; }
+.device-control-card__row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14rpx; }
+.device-control-card__row > view,
+.device-control-card__input-row > view { display: flex; min-height: 68rpx; align-items: center; justify-content: center; border: 3rpx solid #c87825; border-radius: 16rpx; background: #f4c36f; font-size: 23rpx; font-weight: 760; }
+.device-control-card__input-row { display: grid; margin-top: 16rpx; grid-template-columns: minmax(0, 1fr) 170rpx; gap: 14rpx; }
+.device-control-card__input-row input { min-height: 68rpx; padding: 0 18rpx; box-sizing: border-box; border: 3rpx solid #d18a3d; border-radius: 16rpx; background: #fff; font-size: 24rpx; }
+.firmware-info-card { margin-top: 18rpx; background: #fffaf3; }
+.firmware-info-card > text { display: block; margin-top: 8rpx; color: #75400e; font-size: 23rpx; line-height: 1.5; }
+.firmware-info-card > text:first-child { margin-top: 0; font-size: 28rpx; font-weight: 820; }

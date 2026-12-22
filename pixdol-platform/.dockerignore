@@ -1,0 +1,5 @@
+**
+!backend/
+!backend/yudao-module-pixdol/
+!backend/yudao-module-pixdol/target/
+!backend/yudao-module-pixdol/target/pixdol-run.jar

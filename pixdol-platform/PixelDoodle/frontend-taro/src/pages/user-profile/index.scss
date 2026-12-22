@@ -1,0 +1,20 @@
+.user-profile__scroll { height: calc(100vh - 154rpx); }
+.user-profile__rows { overflow: hidden; border: 4rpx solid #c87825; border-radius: 28rpx; background: #fffaf3; }
+.user-profile__row { display: flex; min-height: 94rpx; padding: 0 26rpx; align-items: center; justify-content: space-between; border-bottom: 2rpx solid #edd0a8; font-size: 27rpx; font-weight: 700; }
+.user-profile__row:last-child { border-bottom: 0; }
+.user-profile__row > view { display: flex; align-items: center; gap: 14rpx; color: #98602f; font-size: 24rpx; font-weight: 500; }
+.user-profile__row image,
+.user-profile__row img { width: 66rpx !important; height: 66rpx !important; border-radius: 50%; object-fit: cover; }
+.user-profile__chevron { color: #815020; font-size: 46rpx; line-height: 1; }
+.user-profile__row .user-profile__chevron-image { width: 22rpx !important; height: 36rpx !important; border-radius: 0; object-fit: contain; }
+.user-profile__row--deactivate { color: #a84532; }
+.profile-form { margin-top: 20rpx; }
+.profile-form__notice { display: block; margin-top: 18rpx; color: #a14f24; font-size: 23rpx; line-height: 1.5; }
+.profile-code-row { display: grid; margin-top: 22rpx; grid-template-columns: minmax(0, 1fr) 184rpx; gap: 14rpx; }
+.profile-code-row input { box-sizing: border-box; min-height: 82rpx; padding: 0 20rpx; border: 3rpx solid #d18a3d; border-radius: 18rpx; background: #fffaf3; }
+.profile-code-row > view { display: flex; align-items: center; justify-content: center; border: 3rpx solid #c87825; border-radius: 18rpx; background: #f4c36f; font-size: 23rpx; font-weight: 700; }
+.profile-warning { display: flex; padding: 24rpx; gap: 20rpx; border-radius: 20rpx; background: #fff0e4; color: #923f2a; }
+.profile-warning__icon { display: flex; width: 52rpx; height: 52rpx; align-items: center; justify-content: center; flex: 0 0 auto; border-radius: 50%; background: #c75c42; color: #fff; font-size: 34rpx; font-weight: 900; }
+.profile-warning > view { display: flex; flex-direction: column; gap: 8rpx; }
+.profile-warning > view text:first-child { font-size: 28rpx; font-weight: 850; }
+.profile-warning > view text:last-child { font-size: 23rpx; line-height: 1.5; }

@@ -1,0 +1,61 @@
+name: pixdol
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: pixdol
+      MYSQL_USER: pixdol
+      MYSQL_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?set MYSQL_ROOT_PASSWORD}
+    volumes: ["mysql:/var/lib/mysql"]
+    healthcheck:
+      test: ["CMD","mysqladmin","ping","-h","127.0.0.1"]
+      interval: 5s
+      timeout: 4s
+      retries: 35
+    restart: unless-stopped
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+  app:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    depends_on:
+      mysql: {condition: service_healthy}
+      redis: {condition: service_started}
+    ports: ["127.0.0.1:18620:18620"]
+    environment:
+      BIND_ADDRESS: 0.0.0.0
+      DB_URL: "jdbc:mysql://mysql:3306/pixdol?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true"
+      DB_USER: pixdol
+      DB_PASSWORD: ${DB_PASSWORD}
+      REDIS_ENABLED: "true"
+      PIXDOL_USAGE_ENGINE: ${PIXDOL_USAGE_ENGINE:-auto}
+      SPRING_DATA_REDIS_HOST: redis
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD}
+      PUBLIC_URL: ${PUBLIC_URL:?set PUBLIC_URL}
+      CONSUMER_URL: ${CONSUMER_URL:-}
+      PAY_CONFIG: /run/secrets/pixdol/pay.json
+      PIXDOL_DEMO: "false"
+      ART_ROOT: /data/art
+      BILL_INBOX: /data/bills
+      S3_ENDPOINT: ${S3_ENDPOINT:-}
+      S3_BUCKET: ${S3_BUCKET:-pixdol}
+      S3_KEY: ${S3_KEY:-}
+      S3_SECRET: ${S3_SECRET:-}
+      MQTT_URL: ${MQTT_URL:-}
+      MQTT_USER: ${MQTT_USER:-}
+      MQTT_PASSWORD: ${MQTT_PASSWORD:-}
+      TD_URL: ${TD_URL:-}
+      TD_AUTH: ${TD_AUTH:-}
+      OFFLINE_SECONDS: ${OFFLINE_SECONDS:-90}
+      START_WINDOW_SECONDS: ${START_WINDOW_SECONDS:-600}
+    volumes:
+      - ./secrets:/run/secrets/pixdol:ro
+      - ./bills:/data/bills
+      - art:/data/art
+    restart: unless-stopped
+volumes:
+  mysql:
+  art:

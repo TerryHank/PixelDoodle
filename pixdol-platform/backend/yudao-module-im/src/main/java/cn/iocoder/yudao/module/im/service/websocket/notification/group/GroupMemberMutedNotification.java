@@ -1,0 +1,22 @@
+package cn.iocoder.yudao.module.im.service.websocket.notification.group;
+
+import lombok.Data;
+
+import java.time.LocalDateTime;
+
+/**
+ * 成员禁言通知
+ */
+@Data
+public class GroupMemberMutedNotification extends BaseGroupNotification {
+
+    /**
+     * 被禁言的用户编号
+     */
+    private Long mutedUserId;
+    /**
+     * 禁言到期时间
+     */
+    private LocalDateTime muteEndTime;
+
+}

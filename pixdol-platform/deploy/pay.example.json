@@ -1,0 +1,35 @@
+{
+  "hqWx": "总部微信商户号",
+  "hqAli": "总部支付宝PID",
+  "WX_HQ": {
+    "appId": "应用ID",
+    "privateKey": "/run/secrets/pixdol/WX_HQ.pkcs8.pem",
+    "publicKey": "/run/secrets/pixdol/WX_HQ.public.pem",
+    "mchId": "总部微信商户号",
+    "serial": "商户证书序列号",
+    "platformSerial": "微信支付公钥ID",
+    "apiV3Key": "APIv3密钥"
+  },
+  "WX_STORE": {
+    "appId": "应用ID",
+    "privateKey": "/run/secrets/pixdol/WX_STORE.pkcs8.pem",
+    "publicKey": "/run/secrets/pixdol/WX_STORE.public.pem",
+    "mchId": "微信服务商号",
+    "serial": "商户证书序列号",
+    "platformSerial": "微信支付公钥ID",
+    "apiV3Key": "APIv3密钥"
+  },
+  "ALI_HQ": {
+    "appId": "应用ID",
+    "privateKey": "/run/secrets/pixdol/ALI_HQ.pkcs8.pem",
+    "publicKey": "/run/secrets/pixdol/ALI_HQ.public.pem"
+  },
+  "ALI_STORE": {
+    "appId": "应用ID",
+    "privateKey": "/run/secrets/pixdol/ALI_STORE.pkcs8.pem",
+    "publicKey": "/run/secrets/pixdol/ALI_STORE.public.pem",
+    "tokens": {
+      "门店支付宝PID": "应用授权令牌"
+    }
+  }
+}

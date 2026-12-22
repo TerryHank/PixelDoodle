@@ -1,0 +1,22 @@
+{
+  "base": "http://127.0.0.1:18620",
+  "demo": false,
+  "public_origin": "https://studio.example.invalid",
+  "boards": [
+    {
+      "serial": "REPLACE_DEVICE_ID",
+      "address": "REPLACE_BLE_ADDRESS",
+      "size": 104,
+      "code": "REPLACE_SCAN_CODE",
+      "secret": "REPLACE_WITH_DEVICE_KEY",
+      "oauth": {
+        "WX": { "appId": "REPLACE_APP_ID", "appSecret": "REPLACE_APP_SECRET" },
+        "ALI": {
+          "appId": "REPLACE_APP_ID",
+          "privateKey": "D:/secrets/merchant.pem",
+          "publicKey": "D:/secrets/alipay-public.pem"
+        }
+      }
+    }
+  ]
+}

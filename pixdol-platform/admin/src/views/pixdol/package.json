@@ -1,0 +1,26 @@
+{
+  "name": "pixdol-console",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "check": "vue-tsc --noEmit"
+  },
+  "dependencies": {
+    "vue": "3.5.22",
+    "element-plus": "2.11.4",
+    "echarts": "5.6.0",
+    "lucide-vue-next": "0.544.0",
+    "qrcode": "1.5.4",
+    "dayjs": "1.11.18"
+  },
+  "devDependencies": {
+    "vite": "6.4.1",
+    "@vitejs/plugin-vue": "5.2.4",
+    "typescript": "5.9.3",
+    "vue-tsc": "3.0.8",
+    "@types/qrcode": "1.5.5",
+    "@types/node": "22.18.6"
+  }
+}

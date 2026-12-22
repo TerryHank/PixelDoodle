@@ -1,0 +1,106 @@
+.v14-warehouse-landing {
+  position: relative;
+  width: min(750rpx, 820PX);
+  min-height: 1480rpx;
+  margin: 0 auto;
+  overflow: hidden;
+  background: #fff8ed;
+}
+
+.v14-warehouse-landing__background {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 750rpx;
+}
+
+.v14-warehouse-landing--compact .v14-warehouse-landing__background,
+.v14-warehouse-landing--compact .v14-warehouse-landing__hero { opacity: 0; }
+.v14-warehouse-landing__fallback-title {
+  display: block;
+  margin: 16rpx 140rpx 24rpx;
+  font-size: 38rpx;
+  font-weight: 850;
+  text-align: center;
+  color: #75400e;
+}
+.v14-warehouse-landing--compact .v14-warehouse-landing__panel { margin-top: 32rpx; min-height: 0; }
+.v14-warehouse-landing--compact .v14-warehouse-landing__login { margin-top: 48rpx; }
+
+.v14-warehouse-landing__hero {
+  position: absolute;
+  z-index: 1;
+  top: 94rpx;
+  left: 0;
+  width: 750rpx;
+}
+
+.v14-warehouse-landing__panel {
+  position: relative;
+  z-index: 2;
+  min-height: 780rpx;
+  margin-top: 650rpx;
+  padding: 42rpx 36rpx 190rpx;
+  border-top: 5rpx solid #c87825;
+  border-radius: 54rpx 54rpx 0 0;
+  background: #fffaf3;
+}
+
+.v14-warehouse-landing__features {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24rpx;
+}
+
+.v14-warehouse-feature {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  flex-direction: column;
+  text-align: center;
+}
+
+.v14-warehouse-feature--hover { opacity: 0.82; }
+
+.v14-warehouse-feature__icon {
+  width: 150rpx;
+  height: 150rpx;
+}
+
+.v14-warehouse-feature__icon > img {
+  top: 0 !important;
+  left: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: contain !important;
+  transform: none !important;
+}
+
+.v14-warehouse-feature__title {
+  margin-top: 20rpx;
+  color: #75400e;
+  font-size: 30rpx;
+  font-weight: 850;
+}
+
+.v14-warehouse-feature__subtitle {
+  margin-top: 5rpx;
+  color: #905b2a;
+  font-size: 19rpx;
+  white-space: nowrap;
+}
+
+.v14-warehouse-landing__login {
+  display: flex;
+  width: 510rpx;
+  min-height: 86rpx;
+  margin: 330rpx auto 0;
+  align-items: center;
+  justify-content: center;
+  border: 5rpx solid #c87825;
+  border-radius: 999rpx;
+  background: #f4c36f;
+  color: #51331c;
+  font-size: 34rpx;
+  font-weight: 750;
+}

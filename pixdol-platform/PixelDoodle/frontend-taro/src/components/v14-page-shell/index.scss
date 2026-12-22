@@ -1,0 +1,119 @@
+.v14-page-shell {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 100vh;
+  margin: 0;
+  color: #6f421c;
+  background: #fff8ed;
+}
+
+.v14-page-shell__toolbar {
+  display: grid;
+  min-height: 132rpx;
+  padding: 46rpx 40rpx 18rpx;
+  grid-template-columns: 72rpx auto minmax(0, 1fr);
+  align-items: center;
+}
+
+.v14-page-shell__back {
+  display: flex;
+  width: 64rpx;
+  height: 64rpx;
+  align-items: center;
+  justify-content: center;
+  border: 4rpx solid #fff;
+  border-radius: 50%;
+  background: #ce7d26;
+  box-shadow: 0 4rpx 10rpx rgba(126, 72, 20, .15);
+}
+
+.v14-page-shell__back--hover { opacity: .8; }
+
+.v14-page-shell__back image,
+.v14-page-shell__back img {
+  width: 52rpx !important;
+  height: 52rpx !important;
+  object-fit: contain;
+}
+
+.v14-page-shell__title {
+  overflow: hidden;
+  color: #70400d;
+  font-size: 38rpx;
+  font-weight: 850;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.v14-page-shell__action {
+  display: flex;
+  min-width: 64rpx;
+  justify-content: flex-start;
+  margin-left: 18rpx;
+}
+
+.v14-page-shell__body {
+  box-sizing: border-box;
+  padding: 22rpx 24rpx 80rpx;
+}
+
+.v14-panel {
+  box-sizing: border-box;
+  padding: 28rpx;
+  border: 4rpx solid #c87825;
+  border-radius: 24rpx;
+  background: #f6d9a6;
+}
+
+.v14-field {
+  display: flex;
+  margin-top: 22rpx;
+  flex-direction: column;
+  gap: 10rpx;
+}
+
+.v14-field__label {
+  color: #70451e;
+  font-size: 26rpx;
+  font-weight: 750;
+}
+
+.v14-field input,
+.v14-input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 82rpx;
+  padding: 0 24rpx;
+  border: 3rpx solid #d18a3d;
+  border-radius: 18rpx;
+  background: #fffaf3;
+  color: #4b321e;
+  font-size: 27rpx;
+}
+
+.v14-primary-button,
+.v14-secondary-button,
+.v14-danger-button {
+  display: flex;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 86rpx;
+  margin-top: 28rpx;
+  align-items: center;
+  justify-content: center;
+  border: 4rpx solid #c87825;
+  border-radius: 999rpx;
+  font-size: 30rpx;
+  font-weight: 800;
+}
+
+.v14-primary-button { background: #f4c36f; color: #5b3514; }
+.v14-secondary-button { background: #fff9ef; color: #7b491d; }
+.v14-danger-button { border-color: #c85b45; background: #fff0e9; color: #a23d2c; }
+
+.v14-primary-button--disabled { opacity: .48; }
+
+@media (min-width: 840PX) {
+  .v14-page-shell__toolbar { padding-top: 24PX; }
+}
