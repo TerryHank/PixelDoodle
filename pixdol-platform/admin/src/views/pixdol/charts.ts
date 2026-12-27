@@ -21,22 +21,27 @@ export function fade(color: string) {
 export function useChart(options: () => echarts.EChartsCoreOption) {
   const container = ref<HTMLDivElement>()
   let chart: echarts.ECharts | undefined
-  const draw = () =>
+  const draw = (option: echarts.EChartsCoreOption) =>
     chart?.setOption(
       {
         textStyle: { fontFamily: 'Inter, Segoe UI, Microsoft YaHei UI, sans-serif' },
         animationDuration: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 380,
-        ...options()
+        ...option
       },
       true
     )
-  const observer = new ResizeObserver(() => chart?.resize())
+  const observer = new ResizeObserver(() => {
+    const el = container.value
+    if (el && chart && (chart.getWidth() !== el.clientWidth || chart.getHeight() !== el.clientHeight)) {
+      chart.resize()
+    }
+  })
   onMounted(() => {
     chart = echarts.init(container.value!)
     observer.observe(container.value!)
-    draw()
+    draw(options())
   })
-  watch(options, draw, { deep: true, flush: 'post' })
+  watch(options, draw, { flush: 'post' })
   onBeforeUnmount(() => {
     observer.disconnect()
     chart?.dispose()

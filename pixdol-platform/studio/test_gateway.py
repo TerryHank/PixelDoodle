@@ -15,7 +15,37 @@ from PIL import Image
 from cryptography.hazmat.primitives.asymmetric import rsa, padding
 from cryptography.hazmat.primitives import hashes, serialization
 from board import BOARDS, SIZES, Station, frames, project
+from assets import StoreAssets
 from checkout import Checkout
+
+
+class StaticAssets(unittest.IsolatedAsyncioTestCase):
+    async def test_only_accepted_encodings_and_matching_validators(self):
+        with tempfile.TemporaryDirectory() as folder:
+            assets = StoreAssets(directory=folder)
+            script = "app.1234abcd.js"
+            for suffix in ("", ".br", ".gz"):
+                (Path(folder) / (script + suffix)).write_bytes(b"bundle" + suffix.encode())
+
+            async def fetch(accept, extra=()):
+                headers = [(b"accept-encoding", accept), *extra]
+                return await assets.get_response(script, {"method": "GET", "headers": headers})
+
+            compressed = await fetch(b"br, gzip")
+            self.assertEqual(compressed.headers["content-encoding"], "br")
+            self.assertIn("javascript", compressed.headers["content-type"])
+            self.assertIn("immutable", compressed.headers["cache-control"])
+            tag = compressed.headers["etag"].encode()
+            valid = await fetch(b"br", [(b"if-none-match", tag)])
+            self.assertEqual(valid.status_code, 304)
+            self.assertEqual(valid.headers["vary"], "Accept-Encoding")
+            plain = await fetch(b"br;q=0, gzip;q=0", [(b"if-none-match", tag)])
+            self.assertEqual(plain.status_code, 200)
+            self.assertNotIn("content-encoding", plain.headers)
+            zipped = await fetch(b"br;q=0.2, gzip")
+            self.assertEqual(zipped.headers["content-encoding"], "gzip")
+            partial = await fetch(b"gzip", [(b"range", b"bytes=0-2")])
+            self.assertNotIn("content-encoding", partial.headers)
 
 
 class Format(unittest.TestCase):

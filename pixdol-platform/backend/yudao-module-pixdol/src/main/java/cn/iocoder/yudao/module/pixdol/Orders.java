@@ -325,6 +325,7 @@ insert into pd_order(id,store_id,device_id,request_key,access_hash,channel,scene
                   if (kind.equals("SPLIT")) {
                     if (!"FINISHED".equals(row.get("stage"))) return null;
                     db.run("update pd_order set settlement='PROCESSING' where id=?", order);
+                    db.reportChanged();
                   }
                   return row;
                 });

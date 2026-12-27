@@ -5,6 +5,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.*;
 import java.time.Clock;
 import java.util.*;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Supplier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
@@ -12,12 +13,15 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.server.ResponseStatusException;
 
 @Component
 class Db {
   final JdbcTemplate sql;
   final Clock clock;
+  final AtomicLong reportRevision = new AtomicLong();
   final TransactionTemplate tx;
   final ObjectMapper json;
   final BCryptPasswordEncoder bcrypt = new BCryptPasswordEncoder();
@@ -143,6 +147,23 @@ class Db {
         info,
         actor,
         now());
+    // Authentication and device acknowledgments still go to the event stream.
+    // They cannot change the report's ledger or device usage.
+    if (!kind.equals("LOGIN") && !kind.equals("ACK")) reportChanged();
+  }
+
+  // Publish the version only when the transaction becomes visible to other readers.
+  void reportChanged() {
+    if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+      reportRevision.incrementAndGet();
+      return;
+    }
+    TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+      @Override
+      public void afterCommit() {
+        reportRevision.incrementAndGet();
+      }
+    });
   }
 
   void alert(String store, String obj, String kind, String note) {

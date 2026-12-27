@@ -15,7 +15,7 @@ import qrcode
 from fastapi import FastAPI, Header, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
 from fastapi.responses import FileResponse
-from fastapi.staticfiles import StaticFiles
+from assets import StoreAssets
 
 from board import Station, project
 from catalog import gallery
@@ -241,4 +241,4 @@ async def home(request: Request, code: str = "", channel: str = ""):
     return FileResponse(web / "index.html", headers={"Cache-Control": "no-store"})
 
 
-app.mount("/", StaticFiles(directory=web, html=True), name="app")
+app.mount("/", StoreAssets(directory=web, html=True), name="app")

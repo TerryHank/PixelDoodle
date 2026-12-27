@@ -27,6 +27,7 @@ import upIcon from '@/assets/v14/import-pixel/up.png'
 import zoomInIcon from '@/assets/v14/import-pixel/zoom-in.png'
 import zoomOutIcon from '@/assets/v14/import-pixel/zoom-out.png'
 import { getCalibrationGridBackgroundSize } from '@/features/image-calibration/model'
+import { replaceSelectedCells } from '@/features/pixel-editor/model'
 import { buildFixedBoardPreviewLayout } from '@/features/image-calibration/preview-layout'
 import type { ColorSummaryItem, PaletteColor, PixelMatrix } from '@/types/api'
 import './index.h5.scss'
@@ -307,10 +308,7 @@ export function CropDialogH5({
 
   function updateSelectedCells(code: string | null) {
     if (selectedCells.size === 0) return
-    const next = pixelMatrix.map((row, y) =>
-      row.map((cell, x) => selectedCells.has(cellKey(x, y)) ? code : cell)
-    )
-    onPatternChange(next)
+    onPatternChange(replaceSelectedCells(pixelMatrix, selectedCells, code))
     setSelectedCells(new Set())
   }
 

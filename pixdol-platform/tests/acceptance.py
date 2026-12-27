@@ -58,19 +58,40 @@ def wait(o,state):
         time.sleep(.5)
     raise AssertionError((o,state,row))
 for d in devices+other:event(d,'HEARTBEAT')
+def shop_report():
+    return admin('/reports?dashboard=1', token=t)
+
+assert shop_report()['total'].get('net', 0) == 0
+report_url = base + prefix + '/reports?dashboard=1'
+initial = requests.get(report_url, headers={'Authorization': 'Bearer ' + t}, timeout=10)
+initial.raise_for_status()
+conditional = {'Authorization': 'Bearer ' + t, 'If-None-Match': initial.headers['ETag']}
+assert requests.get(report_url, headers=conditional, timeout=10).status_code == 304
+assert requests.get(report_url + '&store=' + s2, headers=conditional, timeout=10).status_code == 403
+assert requests.get(report_url, headers={'If-None-Match': initial.headers['ETag']}, timeout=10).status_code == 401
 for i,d in enumerate(devices[:2]+other[:2]):
     for scene in ('FIXED','DYNAMIC'):
         o,key=new(d,['WX','ALI'][i%2],scene)
         assert event(d,'HEARTBEAT')['desired']=='LOCK'
         event(d,'START',400,order=o)
         pay(o);pay(o)
+        if i == 0 and scene == 'FIXED':
+            assert requests.get(report_url, headers=conditional, timeout=10).status_code == 200
+            assert shop_report()['total']['net'] == 1991
         snapshot=event(d,'HEARTBEAT')
         assert snapshot['desired']=='UNLOCK'
         event(d,'ACK',command=snapshot['command']['id'])
         event(d,'START',order=o);event(d,'START',order=o)
+        if i == 0 and scene == 'FIXED':
+            initial = shop_report()['usage'][-1]['minutes']
+            time.sleep(1.2)
+            assert shop_report()['usage'][-1]['minutes'] > initial
         event(d,'END',order=o);event(d,'END',order=o)
         assert event(d,'HEARTBEAT')['desired']=='LOCK'
         row=wait(o,'SETTLED')
+        if i == 0 and scene == 'FIXED':
+            assert shop_report()['total']['SETTLED'] == 1991
+            assert admin('/reports?dashboard=1',token=t2)['total'].get('orders',0) == 0
         assert row['amount']==sum(row[k] for k in ('shop_amt','hq_amt','agent_amt'))
         assert row['amount']==(1991 if i<2 else 2990)
         assert len(admin('/finance?order='+o))==1
@@ -96,9 +117,12 @@ if args.timeout_test:
     event(b,'START',400,order=old)
     assert event(b,'HEARTBEAT')['desired']=='LOCK'
     print('PASS unused expiry and late start')
+assert shop_report()['health']['faults'] == 0
 event(devices[3],'FAULT',fault='测试灯珠异常')
+assert shop_report()['health']['faults'] == 1
 assert any(x['kind']=='FAULT' for x in admin('/alerts',token=t))
 event(devices[3],'RECOVER')
+assert shop_report()['health']['faults'] == 0
 headers={'X-Order-Key':key}
 art='/app-api/pixdol/artworks'
 upload=dict(order=o,title='拼豆兔',progress=65,baseVersion=0)

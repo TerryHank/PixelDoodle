@@ -9,7 +9,10 @@ import java.nio.charset.StandardCharsets;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.*;
+import java.util.function.Supplier;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.RowCallbackHandler;
 import org.springframework.web.bind.annotation.*;
 
@@ -19,6 +22,21 @@ class Reports {
   final Db db;
   final Access access;
   final Statistics stats;
+  private final Map<ReportKey, Snapshot> snapshots =
+      Collections.synchronizedMap(new LinkedHashMap<>(32, 0.75f, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<ReportKey, Snapshot> entry) {
+          return size() > 32;
+        }
+      });
+
+  private record ReportKey(long revision, Map<String, String> filters) {}
+
+  private record Snapshot(Map<String, Object> data,
+                          Supplier<List<Map<String, Object>>> refresh,
+                          Map<String, Object> health,
+                          List<Map<String, Object>> faults,
+                          ResponseEntity<byte[]> response) {}
 
   Reports(Db db, Access access, Statistics stats) {
     this.db = db;
@@ -131,11 +149,10 @@ class Reports {
     var scoped = new HashMap<>(q);
     scoped.put("from", date(start));
     scoped.put("to", date(end - DAY));
-    var usage = stats.usage(s, start, end);
-    boolean dashboard = "1".equals(q.get("dashboard"));
-    LedgerSummary ledger = new LedgerSummary(usage.daily(), dashboard);
-    Query query = select(p, scoped, "summary");
-    db.sql.query(query.sql(), ledger, query.arguments());
+    scoped.put("store", s);
+    var key = new ReportKey(db.reportRevision.get(), Map.copyOf(scoped));
+    var snapshot = snapshots.get(key);
+    // Heartbeats and fault alerts can change without a new order or audit event.
     var health =
         db.one(
             "select count(*) devices,coalesce(sum(case when last_seen>=? then 1 else 0 end),0)"
@@ -153,14 +170,43 @@ class Reports {
             s,
             start,
             end);
+    if (snapshot != null && snapshot.refresh() == null
+        && health.equals(snapshot.health()) && faults.equals(snapshot.faults())) {
+      return snapshot.response();
+    }
+    Map<String, Object> result;
+    Supplier<List<Map<String, Object>>> refresh;
+    if (snapshot == null) {
+      var usage = stats.usage(s, start, end);
+      result = summarize(p, scoped, usage);
+      refresh = usage.refresh();
+    } else {
+      result = new LinkedHashMap<>(snapshot.data());
+      refresh = snapshot.refresh();
+      if (refresh != null) result.put("usage", refresh.get());
+    }
+    result.put("health", health);
+    result.put("faults", faults);
+    byte[] json = db.write(result).getBytes(StandardCharsets.UTF_8);
+    var response = ResponseEntity.ok().contentType(MediaType.APPLICATION_JSON)
+        .header("Cache-Control", "private, no-cache").eTag(hash(json)).body(json);
+    if (db.reportRevision.get() == key.revision()) {
+      snapshots.put(key, new Snapshot(result, refresh, health, faults, response));
+    }
+    return response;
+  }
+
+  private Map<String, Object> summarize(Principal p, Map<String, String> filters, Usage usage) {
+    boolean dashboard = "1".equals(filters.get("dashboard"));
+    LedgerSummary ledger = new LedgerSummary(usage.daily(), dashboard);
+    Query query = select(p, filters, "summary");
+    db.sql.query(query.sql(), ledger, query.arguments());
     Map<String, Object> result = new LinkedHashMap<>();
     result.put("total", ledger.total);
     result.put("usage", usage.daily());
     result.put("trend", ledger.trend);
     result.put("stores", ledger.stores);
     result.put("devices", ledger.devices);
-    result.put("health", health);
-    result.put("faults", faults);
     if (dashboard) {
       result.put("recent", ledger.recent);
       result.put("channels", ledger.channels);

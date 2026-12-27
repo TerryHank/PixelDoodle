@@ -14,6 +14,8 @@ import {
   rasterizeGridLine,
   resolveWeappEditorCanvasMaxDim,
   resizePixelMatrix,
+  paintStrokeCell,
+  replaceSelectedCells,
   setPixelCell
 } from './model'
 
@@ -29,6 +31,36 @@ const presets: PalettePresetMap = {
 }
 
 describe('pixel editor model', () => {
+  it('copies a stroke row once and keeps both earlier snapshots intact', () => {
+    const source = [['R', 'B'], ['B', 'R']]
+    const first = paintStrokeCell(source, source, 0, 0, null)
+    const row = first[0]
+    const stroke = paintStrokeCell(source, first, 1, 0, 'D')
+    expect(stroke[0]).toBe(row)
+    expect(stroke[1]).toBe(source[1])
+    const erase = paintStrokeCell(stroke, stroke, 1, 0, null)
+    expect(source[0]).toEqual(['R', 'B'])
+    expect(stroke[0]).toEqual([null, 'D'])
+    expect(erase[0]).toEqual([null, null])
+  })
+
+  it('fills connected spans around holes without bridging disconnected regions', () => {
+    const input = ['RRRRR', 'RBRBR', 'BBRBB', 'RBRRR'].map(row => [...row])
+    const filled = floodFillPixelMatrix(input, 0, 0, 'D')
+    expect(filled.map(row => row.join(''))).toEqual(['DDDDD', 'DBDBD', 'BBDBB', 'RBDDD'])
+    expect(floodFillPixelMatrix(filled, 0, 0, 'D')).toBe(filled)
+  })
+
+  it('updates selected cells without changing the original or copying untouched rows', () => {
+    const source = [['R', 'D'], ['B', 'B']]
+    const selection = new Set(['0:0', '1:0', '2:0', '0:9'])
+    const result = replaceSelectedCells(source, selection, 'B')
+    expect(result).toEqual([['B', 'B'], ['B', 'B']])
+    expect(source).toEqual([['R', 'D'], ['B', 'B']])
+    expect(result[1]).toBe(source[1])
+    expect(replaceSelectedCells(result, selection, 'B')).toBe(result)
+    expect(replaceSelectedCells(result, selection, null)[0]).toEqual([null, null])
+  })
   it('switches hardware colors off without deleting artwork, including switching every color off', () => {
     const source = [['R', 'B', null]]
     expect(maskMutedColors(source, ['R'])).toEqual([[null, 'B', null]])

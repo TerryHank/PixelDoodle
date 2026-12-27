@@ -30,7 +30,7 @@ const entrySeries = computed(() => {
     .map((row, i) => {
       cash += Number(row.total)
       if (row.kind === 'PAY') orders++
-      return { cash: cash / 100, orders, at: date(row.at_ms), change: row.total, index: i + 1 }
+      return { cash: cash / 100, orders, at: row.at_ms, change: row.total, index: i + 1 }
     })
 })
 const seriesTitle = computed(
@@ -131,7 +131,7 @@ const chart = useChart(() => {
       axisPointer: { type: 'line', lineStyle: { color: '#a3a1bf', type: 'dashed' } },
       formatter: (points: any[]) => {
         const i = points[0].dataIndex
-        const stamp = entry ? records[i].at : days.value[i]
+        const stamp = entry ? date(records[i].at) : days.value[i]
         const change = entry ? '<br/>本笔收支　' + money(records[i].change) : ''
         return (
           stamp + change + points.map((p) => '<br/>' + p.seriesName + '　' + renderValue(p.value)).join('')

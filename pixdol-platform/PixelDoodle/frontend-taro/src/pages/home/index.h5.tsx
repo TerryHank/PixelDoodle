@@ -258,16 +258,17 @@ export default function HomePageH5() {
   const [importProgress, setImportProgress] = useState(0)
   const [shareTitle, setShareTitle] = useState('')
   const [isCloudSaving, setIsCloudSaving] = useState(false)
-  const [cloudWork, setCloudWork] = useState<PixelEditorDraft['cloudWork']>(
-    () => readPixelEditorDraft()?.cloudWork ?? null
-  )
-  const [isCloudSynced, setIsCloudSynced] = useState(() => {
+  const [initialDraft] = useState(() => {
     const draft = readPixelEditorDraft()
-    return Boolean(draft?.cloudWork && draft.cloudSynced !== false)
+    return {
+      cloudWork: draft?.cloudWork ?? null,
+      synced: Boolean(draft?.cloudWork && draft.cloudSynced !== false),
+      available: draft !== null
+    }
   })
-  const [hasLocalDraft, setHasLocalDraft] = useState(
-    () => readPixelEditorDraft() !== null
-  )
+  const [cloudWork, setCloudWork] = useState<PixelEditorDraft['cloudWork']>(initialDraft.cloudWork)
+  const [isCloudSynced, setIsCloudSynced] = useState(initialDraft.synced)
+  const [hasLocalDraft, setHasLocalDraft] = useState(initialDraft.available)
   const [localSaveFailed, setLocalSaveFailed] = useState(false)
   const [isCreationSetupOpen, setIsCreationSetupOpen] = useState(false)
   const [showV13Launch, setShowV13Launch] = useState(false)
@@ -321,6 +322,23 @@ export default function HomePageH5() {
 
   useEffect(() => {
     document.title = inStore ? 'DIY拼豆 · PixDol 门店' : 'DIY拼豆 · v14'
+    if (inStore && document.getElementById('bear-launch')) {
+      const splash = document.getElementById('store-launch')
+      if (!splash) return
+      const hero = document.querySelector<HTMLImageElement>('.v13-home__hero')
+      const dismiss = () => splash.remove()
+      const timeout = window.setTimeout(dismiss, 1450)
+      if (hero && !hero.complete) {
+        hero.addEventListener('load', dismiss, {once: true})
+        hero.addEventListener('error', dismiss, {once: true})
+      } else dismiss()
+      return () => {
+        window.clearTimeout(timeout)
+        hero?.removeEventListener('load', dismiss)
+        hero?.removeEventListener('error', dismiss)
+        dismiss()
+      }
+    }
     const launchKey = 'pixeldoodle:v14-launch-shown'
     if (window.sessionStorage.getItem(launchKey) || (inStore && (new URL(location.href).searchParams.has('code') || window.matchMedia('(prefers-reduced-motion: reduce)').matches))) return
     window.sessionStorage.setItem(launchKey, '1')
@@ -2379,7 +2397,7 @@ export default function HomePageH5() {
         </div>
       </div>
 
-      <PairSheetH5
+      {isPairSheetOpen && <PairSheetH5
         open={isPairSheetOpen}
         statusMessage={pairSheetStatusMessage}
         statusTone={pairSheetStatusTone}
@@ -2389,14 +2407,14 @@ export default function HomePageH5() {
         onSelectDevice={handleSelectPairDevice}
         onAddDevice={() => void handleAddBleDevice()}
         onRenameDevice={handleRenameBleDevice}
-      />
-      <SettingsSheetH5
+      />}
+      {isSettingsSheetOpen && <SettingsSheetH5
         open={isSettingsSheetOpen}
         onClose={handleCloseSettings}
         onExport={handleExport}
-      />
+      />}
       <div id='serial-toast' className='serial-toast' style={{ display: 'none' }} />
-      <CropDialogH5
+      {isCropDialogOpen && <CropDialogH5
         open={isCropDialogOpen}
         step={importWorkflowStep}
         progress={importProgress}
@@ -2462,7 +2480,7 @@ export default function HomePageH5() {
           cropState.startX = touch.clientX - cropState.box.x * cropState.scale
           cropState.startY = touch.clientY - cropState.box.y * cropState.scale
         }}
-      />
+      />}
       <ToastHost message={toastMessage} />
       {!hasPattern && !isCreationSetupOpen ? <AppTabBar current='tool' /> : null}
     </div>

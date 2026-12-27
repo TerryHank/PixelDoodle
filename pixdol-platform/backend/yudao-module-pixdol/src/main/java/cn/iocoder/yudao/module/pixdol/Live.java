@@ -35,6 +35,7 @@ class Live extends TextWebSocketHandler implements WebSocketConfigurer {
 
   @Scheduled(fixedDelay = 2000)
   void push() {
+    var updates = new HashMap<String, TextMessage>();
     clients.forEach(
         (s, t) -> {
           try {
@@ -47,7 +48,15 @@ class Live extends TextWebSocketHandler implements WebSocketConfigurer {
               return;
             }
             String store = str(session, "store_id");
-            var data =
+            s.sendMessage(updates.computeIfAbsent(store, this::snapshot));
+          } catch (Exception e) {
+            clients.remove(s);
+          }
+        });
+  }
+
+  private TextMessage snapshot(String store) {
+    var data =
                 db.one(
                     """
 select (select max(id) from pd_event where (?='HQ' or store_id=?)) latest,
@@ -61,10 +70,6 @@ select (select max(id) from pd_event where (?='HQ' or store_id=?)) latest,
                     db.now() - db.heartbeat * 1000L,
                     store,
                     store);
-            s.sendMessage(new TextMessage(db.write(data)));
-          } catch (Exception e) {
-            clients.remove(s);
-          }
-        });
+    return new TextMessage(db.write(data));
   }
 }

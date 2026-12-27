@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
+import { ref, shallowRef, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import {
   LayoutDashboard,
   Store,
@@ -29,7 +29,7 @@ import {
 import { ElMessage, ElMessageBox } from 'element-plus'
 import QRCode from 'qrcode'
 import dayjs from 'dayjs'
-import { user, remember, money, date, label, api, save } from './api'
+import { user, remember, money, date, label, api, getDashboard, save } from './api'
 import Overview from './Overview.vue'
 import Brand from './Brand.vue'
 import Beads from './Beads.vue'
@@ -56,8 +56,8 @@ const inputs = ref({ login: '', password: '' }),
   saving = ref(false)
 const stores = ref<any[]>([]),
   agents = ref<any[]>([]),
-  rows = ref<any[]>([]),
-  report = ref<any>(),
+  rows = shallowRef<any[]>([]),
+  report = shallowRef<any>(),
   dialog = ref(''),
   form = ref<any>({}),
   warn = ref(0),
@@ -72,7 +72,8 @@ const store = ref(''),
   agent = ref(''),
   device = ref(''),
   connected = ref(false)
-const storeName = (id: string) => stores.value.find((a) => a.id === id)?.name || id
+const storeNames = computed(() => new Map(stores.value.map(store => [store.id, store.name])))
+const storeName = (id: string) => storeNames.value.get(id) || id
 const query = computed(() => {
   const p = new URLSearchParams()
   if (store.value) p.set('store', store.value)
@@ -127,10 +128,14 @@ function connect() {
 }
 async function init() {
   if (!user.value) return
-  stores.value = await api('/stores')
-  agents.value = hq.value ? await api('/agents') : []
+  const token = user.value.token
+  const [storeList, agentList] = await Promise.all([
+    api('/stores'), hq.value ? api('/agents') : [], load()
+  ])
+  if (token !== user.value?.token) return
+  stores.value = storeList
+  agents.value = agentList
   connect()
-  await load()
 }
 async function login() {
   loading.value = true
@@ -147,18 +152,9 @@ async function logout() {
     await api('/logout', {})
   } finally {
     remember(null)
-    socket?.close()
-    store.value = ''
-    dialog.value = ''
-    page.value = 'home'
-    report.value = null
-    rows.value = []
-    stores.value = []
-    agents.value = []
-    ledger.value = []
-    warn.value = 0
   }
 }
+let lastDashboard: { params: string; etag?: string } | undefined
 async function load(silent = false) {
   if (!user.value) return
   const n = ++seq,
@@ -166,12 +162,18 @@ async function load(silent = false) {
   if (!silent) loading.value = true
   try {
     const params = query.value
-    const res = await api(dashboard.value ? '/reports' + params + '&dashboard=1' : '/' + p + params)
-    if (n !== seq) return
     if (dashboard.value) {
-      report.value = res
-      ledger.value = res.entries
-    } else rows.value = res
+      const etag = lastDashboard?.params === params ? lastDashboard.etag : undefined
+      const update = await getDashboard(params, etag)
+      if (n !== seq || !update) return
+      lastDashboard = { params, etag: update.etag }
+      report.value = update.data
+      ledger.value = update.data.entries
+      return
+    }
+    const res = await api('/' + p + params)
+    if (n !== seq) return
+    rows.value = res
     if (p === 'stores') stores.value = res
     if (p === 'agents') agents.value = res
   } finally {
@@ -429,7 +431,7 @@ const groupName = computed(() => {
 const dashboard = computed(() => ['home', 'reports'].includes(page.value))
 const hasDate = computed(() => dashboard.value || ['orders', 'finance'].includes(page.value))
 const collapsed = ref(false)
-const ledger = ref<any[]>([])
+const ledger = shallowRef<any[]>([])
 const status = ref('all')
 const currentPage = ref(1)
 const pageSize = 12
@@ -471,20 +473,27 @@ function matchesStatus(row: any, key: string) {
 const tabs = computed(() => {
   const categories = tabLabels[page.value]
   if (!categories) return []
-  return [['all', '全部'], ...categories].map(([key, name]) => ({
-    key,
-    name,
-    count: rows.value.filter((row) => matchesStatus(row, key)).length
-  }))
+  const counts = categories.map(([key, name]) => ({ key, name, count: 0 }))
+  for (const row of rows.value) {
+    for (const item of counts) if (matchesStatus(row, item.key)) item.count++
+  }
+  return [{ key: 'all', name: '全部', count: rows.value.length }, ...counts]
+})
+// Build once per response, only when a search is requested.
+const searchIndex = computed(() => {
+  const columns: string[][] = table[page.value] || []
+  return rows.value.map(row => [
+    ...columns.map(column => String(value(row, column)).toLowerCase()),
+    JSON.stringify(row).toLowerCase()
+  ])
 })
 const list = computed(() => {
   const needle = filter.value.trim().toLowerCase()
-  return rows.value.filter(
-    (row) =>
-      matchesStatus(row, status.value) &&
-      (!needle ||
-        table[page.value]?.some((c: string[]) => String(value(row, c)).toLowerCase().includes(needle)) ||
-        JSON.stringify(row).toLowerCase().includes(needle))
+  const current = status.value
+  if (!needle && current === 'all') return rows.value
+  const index = needle ? searchIndex.value : null
+  return rows.value.filter((row, i) =>
+    matchesStatus(row, current) && (!index || index[i].some(field => field.includes(needle)))
   )
 })
 const visibleRows = computed(() =>
@@ -571,6 +580,7 @@ onBeforeUnmount(() => {
   socket?.close()
 })
 watch(user, (u) => {
+  lastDashboard = undefined
   if (!u) {
     loading.value = false
     socket?.close()

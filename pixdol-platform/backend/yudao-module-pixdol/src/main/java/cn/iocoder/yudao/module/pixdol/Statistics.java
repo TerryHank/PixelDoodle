@@ -4,6 +4,7 @@ import static cn.iocoder.yudao.module.pixdol.Db.*;
 
 import java.time.*;
 import java.util.*;
+import java.util.function.Supplier;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
@@ -39,7 +40,8 @@ class Statistics {
   }
 
   record Usage(
-      List<Map<String, Object>> daily, Map<String, Long> minutes, Map<String, Integer> counts) {}
+      List<Map<String, Object>> daily, Map<String, Long> minutes, Map<String, Integer> counts,
+      Supplier<List<Map<String, Object>>> refresh) {}
 
   private record DeviceWindow(String id, long bound, Long revoked, long capacity) {}
 
@@ -80,9 +82,11 @@ class Statistics {
     Map<String, Integer> slots = new LinkedHashMap<>();
     for (var device : devices) slots.put(device.id(), slots.size());
     long snapshot = db.now();
+    List<Integer> openEnds = new ArrayList<>();
     long[] visits = new long[orders.size() * 3];
     int cursor = 0;
     for (var order : orders) {
+      if (order.end() == null) openEnds.add(cursor + 2);
       visits[cursor++] = slots.computeIfAbsent(order.device(), ignored -> slots.size());
       visits[cursor++] = order.start();
       visits[cursor++] = order.end() == null ? snapshot : order.end();
@@ -99,27 +103,17 @@ class Statistics {
     long[] days = new long[Math.toIntExact(Math.max(0, (end - start + DAY - 1) / DAY))];
     for (int i = 0; i < days.length; i++) days[i] = start + i * DAY;
     long[] values = UsageEngine.aggregate(days, availability, visits);
-    List<Map<String, Object>> daily = new ArrayList<>(days.length);
-    for (int i = 0; i < days.length; i++) {
-      int index = i * 4;
-      int total = (int) values[index];
-      long operating = values[index + 1];
-      int usedDevices = (int) values[index + 2];
-      long used = values[index + 3];
-      daily.add(
-          Map.of(
-              "day",
-              date(days[i]),
-              "devices",
-              total,
-              "used",
-              usedDevices,
-              "minutes",
-              round(used / 60000.0),
-              "countRate",
-              total == 0 ? 0 : round(100.0 * usedDevices / total),
-              "timeRate",
-              operating == 0 ? 0 : round(100.0 * used / operating)));
+    var daily = dailyRows(days, values);
+    // Keep the exact JNI/Java calculation for ongoing sessions. Each reader owns
+    // its end times, while historical visits and availability stay immutable.
+    Supplier<List<Map<String, Object>>> refresh = null;
+    if (!openEnds.isEmpty() && snapshot < end) {
+      refresh = () -> {
+        long now = db.now();
+        long[] current = visits.clone();
+        for (int offset : openEnds) current[offset] = now;
+        return dailyRows(days, UsageEngine.aggregate(days, availability, current));
+      };
     }
     Map<String, Long> duration = new HashMap<>();
     Map<String, Integer> counts = new HashMap<>();
@@ -143,7 +137,24 @@ class Statistics {
       counts.clear();
       activeDays.forEach((device, dates) -> counts.put(device, dates.cardinality()));
     }
-    return new Usage(daily, duration, counts);
+    return new Usage(daily, duration, counts, refresh);
+  }
+
+  private static List<Map<String, Object>> dailyRows(long[] days, long[] values) {
+    List<Map<String, Object>> daily = new ArrayList<>(days.length);
+    for (int i = 0; i < days.length; i++) {
+      int index = i * 4;
+      int total = (int) values[index];
+      long operating = values[index + 1];
+      int usedDevices = (int) values[index + 2];
+      long used = values[index + 3];
+      daily.add(Map.of(
+          "day", date(days[i]), "devices", total, "used", usedDevices,
+          "minutes", round(used / 60000.0),
+          "countRate", total == 0 ? 0 : round(100.0 * usedDevices / total),
+          "timeRate", operating == 0 ? 0 : round(100.0 * used / operating)));
+    }
+    return daily;
   }
 
   Map<String, Object> assess(Map<String, Object> store) {

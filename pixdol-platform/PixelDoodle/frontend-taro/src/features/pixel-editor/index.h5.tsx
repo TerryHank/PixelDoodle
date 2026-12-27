@@ -35,10 +35,12 @@ import {
   mirrorPixelMatrixHorizontally,
   matricesEqual,
   rasterizeGridLine,
+  replaceSelectedCells,
   rotatePixelMatrixClockwise,
-  setPixelCell
+  paintStrokeCell
 } from './model'
 import { getPartitionLayout, getPartitionOrigin, slicePartition } from './partition'
+import { drawCell, renderFrame, type Frame } from './render.h5'
 import './index.h5.scss'
 
 type EditorTool = 'pen' | 'eyedropper' | 'eraser' | 'fill' | 'select' | 'pan'
@@ -104,7 +106,8 @@ export function PixelEditorH5({
 }: PixelEditorH5Props) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const viewportRef = useRef<HTMLDivElement | null>(null)
-  const workingMatrixRef = useRef<PixelMatrix>(clonePixelMatrix(matrix))
+  const [workingMatrix, setWorkingMatrix] = useState(() => clonePixelMatrix(matrix))
+  const workingMatrixRef = useRef(workingMatrix)
   const strokeStartRef = useRef<PixelMatrix | null>(null)
   const drawingRef = useRef(false)
   const activePointerIdRef = useRef<number | null>(null)
@@ -116,7 +119,6 @@ export function PixelEditorH5({
     scrollLeft: number
     scrollTop: number
   } | null>(null)
-  const [workingMatrix, setWorkingMatrix] = useState(() => clonePixelMatrix(matrix))
   const [undoStack, setUndoStack] = useState<PixelMatrix[]>([])
   const [redoStack, setRedoStack] = useState<PixelMatrix[]>([])
   const [tool, setTool] = useState<EditorTool>('pen')
@@ -172,8 +174,6 @@ export function PixelEditorH5({
   const cellSize = getCellSize(displayedMatrix, zoom)
   const displayedWidth = displayedMatrix[0]?.length ?? 1
   const displayedHeight = Math.max(1, displayedMatrix.length)
-  const canvasWidth = displayedWidth * cellSize
-  const canvasHeight = displayedHeight * cellSize
   const visualCell = onStudio ? getBaseCellSize(displayedMatrix) * zoom : cellSize
   const canvasAspectRatio = `${displayedWidth} / ${displayedHeight}`
 
@@ -182,7 +182,7 @@ export function PixelEditorH5({
   }, [workingMatrix])
 
   useEffect(() => {
-    if (matricesEqual(matrix, workingMatrixRef.current)) {
+    if (matrix === workingMatrixRef.current || matricesEqual(matrix, workingMatrixRef.current)) {
       return
     }
 
@@ -221,92 +221,31 @@ export function PixelEditorH5({
     }
   }, [presetColors, selectedCode])
 
+  const lastFrame = useRef<Frame | undefined>(undefined)
   useEffect(() => {
     const canvas = canvasRef.current
-    if (!canvas) {
-      return
+    if (canvas) {
+      lastFrame.current = renderFrame({
+        canvas, matrix: displayedMatrix, cell: cellSize, colors: colorLookup,
+        selected: displayedSelectedCells, labels: showCodes
+      }, lastFrame.current)
     }
+  }, [cellSize, colorLookup, displayedMatrix, displayedSelectedCells, showCodes])
 
-    canvas.width = canvasWidth
-    canvas.height = canvasHeight
-    const context = canvas.getContext('2d')
-    if (!context) {
-      return
-    }
-
-    context.imageSmoothingEnabled = false
-    context.fillStyle = '#ffffff'
-    context.fillRect(0, 0, canvas.width, canvas.height)
-
-    displayedMatrix.forEach((row, y) => {
-      row.forEach((code, x) => {
-        context.fillStyle = code ? colorLookup.get(code)?.hex ?? '#e2e8f0' : '#ffffff'
-        context.fillRect(x * cellSize, y * cellSize, cellSize, cellSize)
-      })
-    })
-
-    if (cellSize >= 5) {
-      context.beginPath()
-      context.strokeStyle = cellSize >= 9 ? 'rgba(15, 23, 42, 0.16)' : 'rgba(15, 23, 42, 0.1)'
-      context.lineWidth = 1
-
-      for (let x = 0; x <= (displayedMatrix[0]?.length ?? 0); x += 1) {
-        context.moveTo(x * cellSize + 0.5, 0)
-        context.lineTo(x * cellSize + 0.5, canvasHeight)
-      }
-      for (let y = 0; y <= displayedMatrix.length; y += 1) {
-        context.moveTo(0, y * cellSize + 0.5)
-        context.lineTo(canvasWidth, y * cellSize + 0.5)
-      }
-      context.stroke()
-    }
-
-    if (showCodes && cellSize >= 11) {
-      context.fillStyle = 'rgba(48, 32, 18, 0.74)'
-      context.font = `700 ${Math.max(6, Math.floor(cellSize * 0.28))}px sans-serif`
-      context.textAlign = 'center'
-      context.textBaseline = 'middle'
-      displayedMatrix.forEach((row, y) => {
-        row.forEach((code, x) => {
-          if (!code) return
-          context.fillText(
-            code,
-            x * cellSize + cellSize / 2,
-            y * cellSize + cellSize / 2,
-            cellSize - 2
-          )
-        })
-      })
-    }
-
-    if (displayedSelectedCells.size > 0) {
-      context.fillStyle = 'rgba(35, 199, 220, 0.28)'
-      context.strokeStyle = '#06b6d4'
-      context.lineWidth = Math.max(1, Math.min(3, cellSize * 0.18))
-      displayedSelectedCells.forEach((key) => {
-        const [x, y] = key.split(':').map(Number)
-        if (!Number.isInteger(x) || !Number.isInteger(y)) return
-        context.fillRect(x * cellSize, y * cellSize, cellSize, cellSize)
-        context.strokeRect(
-          x * cellSize + context.lineWidth / 2,
-          y * cellSize + context.lineWidth / 2,
-          Math.max(0, cellSize - context.lineWidth),
-          Math.max(0, cellSize - context.lineWidth)
-        )
-      })
-    }
-  }, [canvasHeight, canvasWidth, cellSize, colorLookup, displayedMatrix, displayedSelectedCells, showCodes])
-
-  function recordChange(previous: PixelMatrix, next: PixelMatrix) {
-    if (matricesEqual(previous, next)) {
-      return
-    }
-
-    setUndoStack((items) => [...items, clonePixelMatrix(previous)].slice(-HISTORY_LIMIT))
-    setRedoStack([])
+  function commitMatrix(next: PixelMatrix) {
     workingMatrixRef.current = next
     setWorkingMatrix(next)
     onChange(next)
+  }
+
+  function recordChange(previous: PixelMatrix, next: PixelMatrix) {
+    if (previous === next || matricesEqual(previous, next)) {
+      return
+    }
+
+    setUndoStack((items) => [...items, previous].slice(-HISTORY_LIMIT))
+    setRedoStack([])
+    commitMatrix(next)
   }
 
   function resolvePointerCell(event: ReactPointerEvent<HTMLCanvasElement>) {
@@ -355,42 +294,18 @@ export function PixelEditorH5({
     const cells = previousCell
       ? rasterizeGridLine(previousCell, cell).slice(1)
       : [cell]
-    let next = workingMatrixRef.current
-    const canvas = canvasRef.current
-    const context = canvas?.getContext('2d')
-
-    for (const target of cells) {
-      const previous = next
-      next = setPixelCell(next, target.x, target.y, code)
-      if (next === previous || !context) continue
-
-      context.fillStyle = code
-        ? colorLookup.get(code)?.hex ?? '#e2e8f0'
-        : '#ffffff'
-      const canvasX = target.x - (partitioned ? partitionOrigin.x : 0)
-      const canvasY = target.y - (partitioned ? partitionOrigin.y : 0)
-      context.fillRect(
-        canvasX * cellSize,
-        canvasY * cellSize,
-        cellSize,
-        cellSize
-      )
-      if (cellSize >= 5) {
-        context.strokeStyle =
-          cellSize >= 9
-            ? 'rgba(15, 23, 42, 0.16)'
-            : 'rgba(15, 23, 42, 0.1)'
-        context.lineWidth = 1
-        context.strokeRect(
-          canvasX * cellSize + 0.5,
-          canvasY * cellSize + 0.5,
-          cellSize,
-          cellSize
-        )
+    const start = strokeStartRef.current
+    if (!start) return
+    const frame = lastFrame.current
+    const context = frame?.canvas.getContext('2d')
+    for (const { x, y } of cells) {
+      const current = workingMatrixRef.current
+      if (current[y][x] === code) continue
+      workingMatrixRef.current = paintStrokeCell(start, current, x, y, code)
+      if (frame && context) {
+        drawCell(context, frame, x - partitionOrigin.x, y - partitionOrigin.y, code)
       }
     }
-
-    workingMatrixRef.current = next
   }
 
   function selectAtPointer(event: ReactPointerEvent<HTMLCanvasElement>) {
@@ -465,7 +380,7 @@ export function PixelEditorH5({
     activePointerIdRef.current = event.pointerId
     event.currentTarget.setPointerCapture(event.pointerId)
     drawingRef.current = true
-    strokeStartRef.current = clonePixelMatrix(workingMatrixRef.current)
+    strokeStartRef.current = workingMatrixRef.current
     paintAtPointer(event)
   }
 
@@ -531,7 +446,7 @@ export function PixelEditorH5({
       viewport.scrollTop = Math.max(0, (viewport.scrollHeight - viewport.clientHeight) / 2)
     })
     return () => window.cancelAnimationFrame(frame)
-  }, [canvasHeight, canvasWidth])
+  }, [displayedHeight, displayedWidth, cellSize])
 
   function undo() {
     const previous = undoStack[undoStack.length - 1]
@@ -539,13 +454,10 @@ export function PixelEditorH5({
       return
     }
 
-    const current = clonePixelMatrix(workingMatrixRef.current)
-    const next = clonePixelMatrix(previous)
     setUndoStack((items) => items.slice(0, -1))
+    const current = workingMatrixRef.current
     setRedoStack((items) => [...items, current].slice(-HISTORY_LIMIT))
-    workingMatrixRef.current = next
-    setWorkingMatrix(next)
-    onChange(next)
+    commitMatrix(previous)
   }
 
   function redo() {
@@ -554,13 +466,10 @@ export function PixelEditorH5({
       return
     }
 
-    const current = clonePixelMatrix(workingMatrixRef.current)
-    const next = clonePixelMatrix(nextEntry)
+    const current = workingMatrixRef.current
     setRedoStack((items) => items.slice(0, -1))
     setUndoStack((items) => [...items, current].slice(-HISTORY_LIMIT))
-    workingMatrixRef.current = next
-    setWorkingMatrix(next)
-    onChange(next)
+    commitMatrix(nextEntry)
   }
 
   useEffect(() => {
@@ -645,14 +554,29 @@ export function PixelEditorH5({
   function updateSelectedCells(code: string | null) {
     if (selectedCells.size === 0) return
     const previous = workingMatrixRef.current
-    let next = previous
-    selectedCells.forEach((key) => {
-      const [x, y] = key.split(':').map(Number)
-      next = setPixelCell(next, x, y, code)
-    })
-    recordChange(previous, next)
+    recordChange(previous, replaceSelectedCells(previous, selectedCells, code))
     setSelectedCells(new Set())
   }
+
+  const selecting = selectedCells.size > 0
+  const swatches = useMemo(() => presetColors.map((color) => (
+    <button
+      key={color.code}
+      className={`pixel-editor__swatch ${selectedCode === color.code ? 'pixel-editor__swatch--active' : ''}`}
+      type='button'
+      role='listitem'
+      title={`${color.code} ${color.name_zh || color.name}`}
+      aria-label={`选择颜色 ${color.code}`}
+      aria-pressed={selectedCode === color.code}
+      onClick={() => {
+        setSelectedCode(color.code)
+        if (!selecting) setTool('pen')
+      }}
+    >
+      <span style={{ backgroundColor: color.hex }} />
+      <small>{color.code}</small>
+    </button>
+  )), [presetColors, selectedCode, selecting])
 
   return (
     <section className='pixel-editor' aria-label='拼豆像素编辑器'>
@@ -926,24 +850,7 @@ export function PixelEditorH5({
           </div>
         </div>
         <div className='pixel-editor__swatches' role='list' aria-label='可用拼豆颜色'>
-          {presetColors.map((color) => (
-            <button
-              key={color.code}
-              className={`pixel-editor__swatch ${selectedCode === color.code ? 'pixel-editor__swatch--active' : ''}`}
-              type='button'
-              role='listitem'
-              title={`${color.code} ${color.name_zh || color.name}`}
-              aria-label={`选择颜色 ${color.code}`}
-              aria-pressed={selectedCode === color.code}
-              onClick={() => {
-                setSelectedCode(color.code)
-                if (selectedCells.size === 0) setTool('pen')
-              }}
-            >
-              <span style={{ backgroundColor: color.hex }} />
-              <small>{color.code}</small>
-            </button>
-          ))}
+          {swatches}
         </div>
       </div>
     </section>

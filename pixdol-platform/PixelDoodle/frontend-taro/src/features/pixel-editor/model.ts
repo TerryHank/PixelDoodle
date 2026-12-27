@@ -79,6 +79,7 @@ export function matricesEqual(left: PixelMatrix, right: PixelMatrix) {
   }
 
   for (let y = 0; y < left.length; y += 1) {
+    if (left[y] === right[y]) continue
     if (left[y].length !== right[y].length) {
       return false
     }
@@ -93,24 +94,44 @@ export function matricesEqual(left: PixelMatrix, right: PixelMatrix) {
   return true
 }
 
+// The draft is private to the pointer gesture until commit. Detach each touched row once.
+export function paintStrokeCell(
+  original: PixelMatrix,
+  draft: PixelMatrix,
+  x: number,
+  y: number,
+  code: string | null
+) {
+  if (draft[y]?.[x] === undefined || draft[y][x] === code) return draft
+  const next = draft === original ? original.slice() : draft
+  if (next[y] === original[y]) next[y] = original[y].slice()
+  next[y][x] = code
+  return next
+}
+
 export function setPixelCell(
   matrix: PixelMatrix,
   x: number,
   y: number,
   code: string | null
 ) {
-  if (y < 0 || y >= matrix.length || x < 0 || x >= (matrix[y]?.length ?? 0)) {
-    return matrix
-  }
+  return paintStrokeCell(matrix, matrix, x, y, code)
+}
 
-  if (matrix[y][x] === code) {
-    return matrix
+/** Copy just the changed rows once per edit. Older history entries stay immutable. */
+export function replaceSelectedCells(
+  matrix: PixelMatrix,
+  selected: ReadonlySet<string>,
+  code: string | null
+) {
+  let result = matrix
+  for (const key of selected) {
+    const separator = key.indexOf(':')
+    const x = Number(key.slice(0, separator))
+    const y = Number(key.slice(separator + 1))
+    result = paintStrokeCell(matrix, result, x, y, code)
   }
-
-  const next = [...matrix]
-  next[y] = [...matrix[y]]
-  next[y][x] = code
-  return next
+  return result
 }
 
 export function rasterizeGridLine(
@@ -155,23 +176,27 @@ export function floodFillPixelMatrix(
   }
 
   const next = clonePixelMatrix(matrix)
-  const queue: Array<[number, number]> = [[startX, startY]]
-  let cursor = 0
-
-  while (cursor < queue.length) {
-    const [x, y] = queue[cursor]
-    cursor += 1
-
-    if (next[y]?.[x] !== target) {
-      continue
+  // Fill horizontal spans and queue just one seed per neighbouring span.
+  const seeds = [startX, startY]
+  while (seeds.length) {
+    const y = seeds.pop()!
+    const x = seeds.pop()!
+    const row = next[y]
+    if (row[x] !== target) continue
+    let left = x
+    let right = x + 1
+    while (left > 0 && row[left - 1] === target) left--
+    while (right < row.length && row[right] === target) right++
+    row.fill(replacement, left, right)
+    for (const adjacent of [y - 1, y + 1]) {
+      const neighbour = next[adjacent]
+      if (!neighbour) continue
+      for (let i = left; i < right; i++) {
+        if (neighbour[i] === target && (i === left || neighbour[i - 1] !== target)) {
+          seeds.push(i, adjacent)
+        }
+      }
     }
-
-    next[y][x] = replacement
-
-    if (x > 0) queue.push([x - 1, y])
-    if (x + 1 < next[y].length) queue.push([x + 1, y])
-    if (y > 0) queue.push([x, y - 1])
-    if (y + 1 < next.length) queue.push([x, y + 1])
   }
 
   return next
@@ -297,10 +322,11 @@ export function buildPixelColorSummary(
 }
 
 export function countPlacedBeads(matrix: PixelMatrix) {
-  return matrix.reduce(
-    (total, row) => total + row.filter((code) => code !== null).length,
-    0
-  )
+  let count = 0
+  for (const row of matrix) {
+    for (const code of row) if (code !== null) count++
+  }
+  return count
 }
 
 /** Display-only hardware mask; never overwrite the editable artwork. */

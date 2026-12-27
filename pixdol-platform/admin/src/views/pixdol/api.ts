@@ -6,8 +6,8 @@ export function remember(v: any) {
   user.value = v
   sessionStorage.setItem('pd', JSON.stringify(v))
 }
-export const money = (n: any) =>
-  '¥' + (Number(n || 0) / 100).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+const currency = new Intl.NumberFormat('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+export const money = (n: any) => '¥' + currency.format(Number(n || 0) / 100)
 export const date = (v: any) => (v ? formatDate(v, 'YYYY-MM-DD HH:mm:ss') : '—')
 export const labels: any = {
   PENDING: '待支付',
@@ -53,20 +53,38 @@ export const labels: any = {
   DYNAMIC: '动态码'
 }
 export const label = (s: any) => labels[s] || s || '—'
-export async function api(path: string, payload?: any, method = payload ? 'POST' : 'GET', download = false) {
+async function request(path: string, method: string, payload?: unknown, etag?: string) {
+  const token = user.value?.token || ''
   const resp = await fetch(path.startsWith('/app-api') ? path : '/admin-api/pixdol' + path, {
     method,
-    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (user.value?.token || '') },
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: 'Bearer ' + token,
+      ...(etag ? { 'If-None-Match': etag } : {})
+    },
+    cache: 'no-store',
     body: payload ? JSON.stringify(payload) : undefined
   })
+  if (etag && resp.status === 304) return resp
   if (!resp.ok) {
-    if (resp.status === 401) remember(null)
+    if (resp.status === 401 && user.value?.token === token) remember(null)
     const m = (await resp.json().catch(() => ({}))).msg || '请求失败 ' + resp.status
     ElMessage.error(m)
     throw new Error(m)
   }
+  return resp
+}
+
+export async function getDashboard(params: string, etag?: string) {
+  const response = await request('/reports' + params + '&dashboard=1', 'GET', undefined, etag)
+  if (response.status === 304) return null
+  return { data: await response.json(), etag: response.headers.get('ETag') || undefined }
+}
+
+export async function api(path: string, payload?: any, method = payload ? 'POST' : 'GET', download = false) {
+  const resp = await request(path, method, payload)
   if (download) return await resp.blob()
-  let s = await resp.text()
+  const s = await resp.text()
   return s ? JSON.parse(s) : null
 }
 export function save(data: Blob, name: string) {
