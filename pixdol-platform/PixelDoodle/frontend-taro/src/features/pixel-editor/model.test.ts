@@ -4,6 +4,7 @@ import {
   BOARD_SIZE_OPTIONS,
   applyPaletteToPixelMatrix,
   buildPixelColorSummary,
+  createEditSummary,
   maskMutedColors,
   createEmptyPixelMatrix,
   floodFillPixelMatrix,
@@ -31,6 +32,17 @@ const presets: PalettePresetMap = {
 }
 
 describe('pixel editor model', () => {
+  it('keeps counts accurate across edits, undo, missing codes and board changes', () => {
+    const summarize = createEditSummary(colors)
+    const first = [['R', 'D'], ['B', 'R']]
+    const second = setPixelCell(first, 1, 0, 'R')
+    for (const frame of [first, second, first, [['B', null, 'unknown']], [], second]) {
+      const result = summarize(frame)
+      expect(result.totalBeads).toBe(frame.flat().filter(code => code !== null).length)
+      expect(result.colorSummary).toEqual(buildPixelColorSummary(frame, colors))
+    }
+  })
+
   it('copies a stroke row once and keeps both earlier snapshots intact', () => {
     const source = [['R', 'B'], ['B', 'R']]
     const first = paintStrokeCell(source, source, 0, 0, null)

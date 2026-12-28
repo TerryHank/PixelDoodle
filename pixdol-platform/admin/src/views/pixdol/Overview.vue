@@ -20,7 +20,6 @@ import board from './art/board.png'
 
 const props = defineProps<{
   report: any
-  ledger: any[]
   hq: boolean
   reports: boolean
   oneStore: boolean
@@ -101,7 +100,7 @@ function nameOf(key: string) {
     </button>
   </section>
   <div class="dashboard-grid">
-    <Trend :report="report" :ledger="ledger" />
+    <Trend :trend="report.trend" :ledger="report.entries" />
     <Income :total="total" @ledger="emit('navigate', 'finance')" />
     <section v-if="!reports" class="panel latest">
       <div class="panel-title">
@@ -135,7 +134,7 @@ function nameOf(key: string) {
       </div>
       <el-empty v-else :image-size="60" description="所选日期暂无流水" />
     </section>
-    <Trend v-else :report="report" usage :ledger="ledger" />
+    <Trend v-else :trend="report.trend" :ledger="report.entries" :daily="report.usage" usage />
     <section class="panel ranking">
       <div class="panel-title">
         <h2>{{ byStore ? '门店' : '设备' }}流水排行</h2>
@@ -207,7 +206,7 @@ function nameOf(key: string) {
       </section>
     </template>
     <section class="panel usage-panel" v-else>
-      <Trend :report="report" :ledger="ledger" usage />
+      <Trend :trend="report.trend" :ledger="report.entries" :daily="report.usage" usage />
     </section>
   </div>
 </template>

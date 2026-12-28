@@ -20,6 +20,35 @@ from checkout import Checkout
 
 
 class StaticAssets(unittest.IsolatedAsyncioTestCase):
+    async def test_lossless_home_variants_and_original_fallback(self):
+        with tempfile.TemporaryDirectory() as folder:
+            assets = StoreAssets(directory=folder)
+            path = "static/images/assets/v13/home/hero.png"
+            png = Path(folder) / path
+            png.parent.mkdir(parents=True)
+            png.write_bytes(b"original")
+            webp = png.with_suffix(".png.webp")
+            webp.write_bytes(b"converted")
+
+            async def fetch(accept, *extra):
+                headers = [(b"accept", accept), *extra]
+                return await assets.get_response(path, {"method": "GET", "headers": headers})
+
+            image = await fetch(b"image/avif,image/webp,*/*")
+            self.assertEqual(image.headers["content-type"], "image/webp")
+            self.assertEqual(image.headers["vary"], "Accept")
+            tag = image.headers["etag"].encode()
+            cached = await fetch(b"image/webp", (b"if-none-match", tag))
+            self.assertEqual(cached.status_code, 304)
+            for accept in (b"image/webp;q=0,*/*", b"*/*", b"image/png"):
+                plain = await fetch(accept, (b"if-none-match", tag))
+                self.assertEqual(plain.status_code, 200)
+                self.assertEqual(plain.headers["content-type"], "image/png")
+            partial = await fetch(b"image/webp", (b"range", b"bytes=0-2"))
+            self.assertEqual(partial.headers["content-type"], "image/png")
+            webp.unlink()
+            self.assertEqual((await fetch(b"image/webp")).headers["content-type"], "image/png")
+
     async def test_only_accepted_encodings_and_matching_validators(self):
         with tempfile.TemporaryDirectory() as folder:
             assets = StoreAssets(directory=folder)

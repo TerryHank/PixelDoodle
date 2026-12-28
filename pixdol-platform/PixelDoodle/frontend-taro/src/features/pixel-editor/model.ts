@@ -299,26 +299,42 @@ export function buildPixelColorSummary(
   matrix: PixelMatrix,
   colors: PaletteColor[]
 ) {
+  return createEditSummary(colors)(matrix).colorSummary
+}
+
+/** Editor snapshots share unchanged rows. Keep the histogram local to this document. */
+export function createEditSummary(colors: PaletteColor[]) {
+  const byCode = new Map(colors.map(color => [color.code, color]))
   const counts = new Map<string, number>()
-  matrix.forEach((row) => {
-    row.forEach((code) => {
-      if (code) {
-        counts.set(code, (counts.get(code) ?? 0) + 1)
-      }
-    })
-  })
+  let previous: PixelMatrix = []
+  let totalBeads = 0
 
-  const byCode = new Map(colors.map((color) => [color.code, color]))
-  const summary: ColorSummaryItem[] = []
-
-  counts.forEach((count, code) => {
-    const color = byCode.get(code)
-    if (color) {
-      summary.push({ ...color, count })
+  function adjust(row: PixelMatrix[number], delta: number) {
+    for (const code of row) {
+      if (code === null) continue
+      totalBeads += delta
+      const count = (counts.get(code) ?? 0) + delta
+      if (count) counts.set(code, count)
+      else counts.delete(code)
     }
-  })
+  }
 
-  return summary.sort((left, right) => right.count - left.count || left.code.localeCompare(right.code))
+  return (matrix: PixelMatrix) => {
+    const height = Math.max(matrix.length, previous.length)
+    for (let y = 0; y < height; y++) {
+      if (previous[y] === matrix[y]) continue
+      if (previous[y]) adjust(previous[y], -1)
+      if (matrix[y]) adjust(matrix[y], 1)
+    }
+    previous = matrix
+    const colorSummary: ColorSummaryItem[] = []
+    counts.forEach((count, code) => {
+      const color = byCode.get(code)
+      if (color && code) colorSummary.push({ ...color, count })
+    })
+    colorSummary.sort((left, right) => right.count - left.count || left.code.localeCompare(right.code))
+    return { colorSummary, totalBeads }
+  }
 }
 
 export function countPlacedBeads(matrix: PixelMatrix) {

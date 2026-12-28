@@ -22,6 +22,7 @@ class Db {
   final JdbcTemplate sql;
   final Clock clock;
   final AtomicLong reportRevision = new AtomicLong();
+  final AtomicLong deviceRevision = new AtomicLong();
   final TransactionTemplate tx;
   final ObjectMapper json;
   final BCryptPasswordEncoder bcrypt = new BCryptPasswordEncoder();
@@ -154,14 +155,22 @@ class Db {
 
   // Publish the version only when the transaction becomes visible to other readers.
   void reportChanged() {
+    afterCommit(reportRevision);
+  }
+
+  void devicesChanged() {
+    afterCommit(deviceRevision);
+  }
+
+  private void afterCommit(AtomicLong revision) {
     if (!TransactionSynchronizationManager.isSynchronizationActive()) {
-      reportRevision.incrementAndGet();
+      revision.incrementAndGet();
       return;
     }
     TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
       @Override
       public void afterCommit() {
-        reportRevision.incrementAndGet();
+        revision.incrementAndGet();
       }
     });
   }
@@ -180,6 +189,7 @@ class Db {
             note,
             now(),
             key);
+        if ("OFFLINE".equals(kind) || "FAULT".equals(kind)) devicesChanged();
       } catch (org.springframework.dao.DuplicateKeyException ignored) {
       }
     }

@@ -1,6 +1,6 @@
-# PixelDoodle 熊仔版与 PixDol V2.1.1
+# PixelDoodle 熊仔版与 PixDol V2.1.2
 
-[本版优化、性能数据和验收范围](docs/V2.1.1.md)
+[本版优化、性能数据和验收范围](docs/V2.1.2.md)
 
 本次发布整合创物集 DIY 拼豆的熊仔版顾客 H5、门店后台、总部后台和 BLE 网关。顾客首页使用蓝帽熊与蝴蝶结熊。手机端保留四个创作入口，宽屏增加并排布局。运营后台由芋道业务模块提供，设备使用率统计使用 Rust 加速并保留 Java 回退。
 
@@ -32,7 +32,7 @@
 
 ## 下载与运行
 
-从 Releases 下载 `PixelDoodle-PixDol-v2.1.1-Bear.zip` 并核对 `SHA256SUMS.txt`。解压后进入包内根目录。需要 Windows PowerShell 7、Java 17、Python 3.11 以上。按顺序执行以下命令。
+从 Releases 下载 `PixelDoodle-PixDol-v2.1.2-Bear.zip` 并核对 `SHA256SUMS.txt`。解压后进入包内根目录。需要 Windows PowerShell 7、Java 17、Python 3.11 以上。按顺序执行以下命令。
 
 ```powershell
 ./studio/setup.ps1

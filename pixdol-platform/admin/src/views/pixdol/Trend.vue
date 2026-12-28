@@ -3,15 +3,15 @@ import { computed, ref, watch } from 'vue'
 import { date, money } from './api'
 import { fade, mint, useChart, violet } from './charts'
 
-const props = defineProps<{ report: any; usage?: boolean; ledger: any[] }>()
+const props = defineProps<{ trend: Record<string, any>; usage?: boolean; ledger: any[]; daily?: any[] }>()
 const mode = ref<'cash' | 'orders'>('cash')
 const manualDaily = ref(false)
-const days = computed(() => Object.keys(props.report?.trend || {}).sort())
+const days = computed(() => Object.keys(props.trend).sort())
 const singleActiveDay = computed(
   () =>
     props.ledger.length > 0 &&
     days.value.filter((d) => {
-      const t = props.report.trend[d]
+      const t = props.trend[d]
       return t.orders || t.amount
     }).length <= 1
 )
@@ -42,7 +42,7 @@ const chart = useChart(() => {
     order = mode.value === 'orders'
   const records = entry ? entrySeries.value : []
   const labels = entry ? records.map((r) => '第' + r.index + '笔') : days.value.map((d) => d.slice(5))
-  const stats = props.report?.usage || []
+  const stats = props.daily || []
   const line = (name: string, values: number[], color: string) => ({
     type: 'line',
     name,
@@ -62,7 +62,7 @@ const chart = useChart(() => {
   const values = entry
     ? records.map((r) => r[mode.value])
     : days.value.map((d) => {
-        const t = props.report.trend[d]
+        const t = props.trend[d]
         return order ? t.orders || 0 : (t.amount || 0) / 100
       })
   const renderValue = (value: number) =>

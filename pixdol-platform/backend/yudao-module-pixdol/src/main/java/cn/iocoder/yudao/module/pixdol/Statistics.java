@@ -104,12 +104,23 @@ class Statistics {
     for (int i = 0; i < days.length; i++) days[i] = start + i * DAY;
     long[] values = UsageEngine.aggregate(days, availability, visits);
     var daily = dailyRows(days, values);
-    // Keep the exact JNI/Java calculation for ongoing sessions. Each reader owns
-    // its end times, while historical visits and availability stay immutable.
+    // Only today's elapsed milliseconds change until the next day or order event.
     Supplier<List<Map<String, Object>>> refresh = null;
     if (!openEnds.isEmpty() && snapshot < end) {
+      int today = (int) Math.floorDiv(snapshot - start, DAY);
+      boolean sameDay = today >= 0 && snapshot > days[today]
+          && openEnds.stream().allMatch(offset -> visits[offset - 1] <= snapshot);
       refresh = () -> {
         long now = db.now();
+        if (sameDay && now >= snapshot && now < days[today] + DAY) {
+          long elapsed = (now - snapshot) * openEnds.size();
+          var row = dailyRow(days[today], values, today * 4, elapsed);
+          if (row.equals(daily.get(today))) return daily;
+          var current = new ArrayList<>(daily);
+          current.set(today, row);
+          return current;
+        }
+        // Crossing midnight can change distinct-device counts. Reuse the full kernel.
         long[] current = visits.clone();
         for (int offset : openEnds) current[offset] = now;
         return dailyRows(days, UsageEngine.aggregate(days, availability, current));
@@ -143,18 +154,21 @@ class Statistics {
   private static List<Map<String, Object>> dailyRows(long[] days, long[] values) {
     List<Map<String, Object>> daily = new ArrayList<>(days.length);
     for (int i = 0; i < days.length; i++) {
-      int index = i * 4;
-      int total = (int) values[index];
-      long operating = values[index + 1];
-      int usedDevices = (int) values[index + 2];
-      long used = values[index + 3];
-      daily.add(Map.of(
-          "day", date(days[i]), "devices", total, "used", usedDevices,
-          "minutes", round(used / 60000.0),
-          "countRate", total == 0 ? 0 : round(100.0 * usedDevices / total),
-          "timeRate", operating == 0 ? 0 : round(100.0 * used / operating)));
+      daily.add(dailyRow(days[i], values, i * 4, 0));
     }
     return daily;
+  }
+
+  private static Map<String, Object> dailyRow(long day, long[] values, int index, long elapsed) {
+    int total = (int) values[index];
+    long operating = values[index + 1];
+    int usedDevices = (int) values[index + 2];
+    long used = values[index + 3] + elapsed;
+    return Map.of(
+        "day", date(day), "devices", total, "used", usedDevices,
+        "minutes", round(used / 60000.0),
+        "countRate", total == 0 ? 0 : round(100.0 * usedDevices / total),
+        "timeRate", operating == 0 ? 0 : round(100.0 * used / operating));
   }
 
   Map<String, Object> assess(Map<String, Object> store) {

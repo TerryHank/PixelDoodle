@@ -106,6 +106,7 @@ class Devices {
         kind = choice(b, "event", "HEARTBEAT", "ACK", "START", "END", "FAULT", "RECOVER"),
         order = str(b, "order");
     db.run("update pd_device set last_seen=? where id=?", db.now(), serial);
+    db.devicesChanged();
     db.clear(s, serial, "OFFLINE");
     switch (kind) {
       case "HEARTBEAT" -> {

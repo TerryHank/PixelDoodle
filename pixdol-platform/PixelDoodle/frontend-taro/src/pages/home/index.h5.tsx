@@ -2,7 +2,7 @@ import Taro from '@tarojs/taro'
 import { StudioPanel } from '@/components/studio/index.h5'
 import { inStore, newSheetId, normalizeAlbumFile, retryWorks, saveSheet, stationCode, type Sheet } from '@/services/pixdol'
 import { isTauri } from '@tauri-apps/api/core'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import '@/styles/template-h5.scss'
 import '@/components/studio/theme.h5.scss'
 import luoxiaoheiOriginal from '@/assets/examples/luoxiaohei_original.jpg'
@@ -35,6 +35,7 @@ import {
   BOARD_SIZE_OPTIONS,
   buildPixelColorSummary,
   countPlacedBeads,
+  createEditSummary,
   createEmptyPixelMatrix,
   getBoardSize
 } from '@/features/pixel-editor/model'
@@ -80,7 +81,7 @@ import { useHistoryStore } from '@/store/history-store'
 import { usePatternStore } from '@/store/pattern-store'
 import { useUIStore } from '@/store/ui-store'
 import { useUserStore } from '@/store/user-store'
-import type { PixelMatrix } from '@/types/api'
+import type { ColorSummaryItem, PixelMatrix } from '@/types/api'
 import {
   buildColorHexMap,
   getExportFileName,
@@ -206,6 +207,29 @@ function getDifficultyValue(difficulty: number) {
   if (difficulty <= 0.25) return '0.25'
   return '1.0'
 }
+
+const ColorList = memo(function ColorList({ items, onToggle }: {
+  items: ColorSummaryItem[]
+  onToggle: (code: string) => void
+}) {
+  const highlighted = useDeviceStore(state => state.activeHighlightCodes)
+  return (
+    <div id="color-list" className="color-list">
+      {items.map(item => (
+        <div
+          key={item.code}
+          className={`color-tag ${highlighted.includes(item.code) ? 'active' : ''}`}
+          data-code={item.code}
+          title={`${item.name} (${item.code})`}
+          onClick={() => onToggle(item.code)}
+        >
+          <span className="color-swatch" style={{ background: item.hex }} />
+          {inStore && <span>{item.code} × {item.count}</span>}
+        </div>
+      ))}
+    </div>
+  )
+})
 
 export default function HomePageH5() {
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -486,6 +510,8 @@ export default function HomePageH5() {
   const pixelMatrix = usePatternStore((state) => state.pixelMatrix)
   const colorSummary = usePatternStore((state) => state.colorSummary)
   const fullPaletteList = usePatternStore((state) => state.fullPaletteList)
+  const summarizeEdit = useMemo(() => createEditSummary(fullPaletteList), [fullPaletteList])
+  const displayedColors = useDeferredValue(colorSummary)
   const presets = usePatternStore((state) => state.presets)
   const palettePreset = usePatternStore((state) => state.palettePreset)
   const boardSize = usePatternStore((state) => state.boardSize)
@@ -495,7 +521,6 @@ export default function HomePageH5() {
   const targetDeviceUuid = useDeviceStore((state) => state.targetDeviceUuid)
   const bleConnectionStatus = useDeviceStore((state) => state.bleConnectionStatus)
   const bleCharacteristicStatus = useDeviceStore((state) => state.bleCharacteristicStatus)
-  const activeHighlightCodes = useDeviceStore((state) => state.activeHighlightCodes)
   const monitoredDevices = useDeviceMonitorStore((state) => state.devices)
   const deviceAlerts = useDeviceMonitorStore((state) => state.alerts)
 
@@ -674,15 +699,14 @@ export default function HomePageH5() {
   }
 
   function syncEditedPattern(nextMatrix: Array<Array<string | null>>) {
-    const summary = buildPixelColorSummary(nextMatrix, fullPaletteList)
+    const summary = summarizeEdit(nextMatrix)
     usePatternStore.setState((state) => ({
       pixelMatrix: nextMatrix,
-      colorSummary: summary,
+      ...summary,
       gridSize: {
         width: nextMatrix[0]?.length ?? state.boardSize.width,
         height: nextMatrix.length || state.boardSize.height
       },
-      totalBeads: countPlacedBeads(nextMatrix),
       previewImage: null,
       sessionId: state.sessionId || `local-edit-${Date.now()}`
     }))
@@ -2032,10 +2056,11 @@ export default function HomePageH5() {
     }
   }
 
-  async function handleToggleColor(code: string) {
+  const handleToggleColor = useCallback(async (code: string) => {
     const nextCodes = useDeviceStore.getState().toggleHighlightCode(code)
+    const colors = usePatternStore.getState().colorSummary
     const highlightRgb = nextCodes
-      .map((itemCode) => colorSummary.find((item) => item.code === itemCode)?.rgb)
+      .map((itemCode) => colors.find((item) => item.code === itemCode)?.rgb)
       .filter((rgb): rgb is [number, number, number] => Array.isArray(rgb))
 
     try {
@@ -2048,7 +2073,7 @@ export default function HomePageH5() {
     } catch (error) {
       showToast(error instanceof Error ? error.message : '颜色高亮同步失败')
     }
-  }
+  }, [bleConnectionStatus, bleCharacteristicStatus])
 
   const hasPattern = hasGeneratedPattern(pixelMatrix)
   const fixedSelectedBoard = BOARD_SIZE_OPTIONS.find(
@@ -2367,20 +2392,7 @@ export default function HomePageH5() {
               </span>
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', flex: 1, width: '100%' }}>
-              <div id='color-list' className='color-list'>
-                {colorSummary.map((item) => (
-                  <div
-                    key={item.code}
-                    className={`color-tag ${activeHighlightCodes.includes(item.code) ? 'active' : ''}`}
-                    data-code={item.code}
-                    title={`${item.name} (${item.code})`}
-                    onClick={() => void handleToggleColor(item.code)}
-                  >
-                    <span className='color-swatch' style={{ background: item.hex }} />
-                    {inStore && <span>{item.code} × {item.count}</span>}
-                  </div>
-                ))}
-              </div>
+              <ColorList items={displayedColors} onToggle={handleToggleColor} />
               <div id='color-total' className='color-total'>
                 {formatColorTotalText(colorSummary.length, totalBeads)}
               </div>

@@ -154,7 +154,7 @@ async function logout() {
     remember(null)
   }
 }
-let lastDashboard: { params: string; etag?: string } | undefined
+let lastDashboard: { params: string; etag?: string; ledgerTag: string | null } | undefined
 async function load(silent = false) {
   if (!user.value) return
   const n = ++seq,
@@ -166,9 +166,14 @@ async function load(silent = false) {
       const etag = lastDashboard?.params === params ? lastDashboard.etag : undefined
       const update = await getDashboard(params, etag)
       if (n !== seq || !update) return
-      lastDashboard = { params, etag: update.etag }
-      report.value = update.data
-      ledger.value = update.data.entries
+      const { data, etag: nextTag, ledgerTag } = update
+      if (ledgerTag && lastDashboard?.params === params && ledgerTag === lastDashboard.ledgerTag) {
+        const { health, faults, usage } = data
+        report.value = { ...report.value, health, faults, usage }
+      } else {
+        report.value = data
+      }
+      lastDashboard = { params, etag: nextTag, ledgerTag }
       return
     }
     const res = await api('/' + p + params)
@@ -431,7 +436,6 @@ const groupName = computed(() => {
 const dashboard = computed(() => ['home', 'reports'].includes(page.value))
 const hasDate = computed(() => dashboard.value || ['orders', 'finance'].includes(page.value))
 const collapsed = ref(false)
-const ledger = shallowRef<any[]>([])
 const status = ref('all')
 const currentPage = ref(1)
 const pageSize = 12
@@ -571,9 +575,9 @@ const showDialog = computed({
 })
 const readOnly = computed(() => ['订单详情', '设备贴码', '动态付款码'].includes(dialog.value))
 onMounted(async () => {
-  demo.value = (await api('/info')).demo
+  const [info] = await Promise.all([api('/info'), init()])
+  demo.value = info.demo
   if (demo.value) inputs.value.login = 'admin'
-  await init()
 })
 onBeforeUnmount(() => {
   window.clearTimeout(timer)
@@ -599,7 +603,6 @@ watch(user, (u) => {
     report.value = null
     page.value = 'home'
     store.value = ''
-    ledger.value = []
     warn.value = 0
     seq++
   }
@@ -742,16 +745,15 @@ watch(user, (u) => {
           >
         </div>
         <Overview
-          v-if="dashboard"
+          v-if="dashboard && report"
           :report="report"
-          :ledger="ledger"
           :reports="page === 'reports'"
           :hq="hq"
           :one-store="!!store"
           @navigate="go"
           @detail="detail"
         />
-        <section v-else class="panel table" :key="page" v-loading="loading">
+        <section v-else-if="!dashboard" class="panel table" :key="page" v-loading="loading">
           <div class="toolbar">
             <div v-if="tabs.length" class="list-tabs">
               <button

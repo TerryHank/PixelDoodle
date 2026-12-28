@@ -1,7 +1,10 @@
 <template id="bear-launch">
   <div id="store-launch" role="status" aria-label="DIY拼豆启动页">
-    <img src="/static/images/assets/v13/launch/hero.png" width="642" height="394" fetchpriority="high" alt="">
-    <img src="/static/images/assets/v13/launch/logo.png" width="388" height="224" alt="创物集 DIY拼豆">
+    <img src="/static/images/assets/v13/launch/hero.png" width="642" height="394" alt="">
+    <picture>
+      <!-- launch-logo -->
+      <img src="/static/images/assets/v13/launch/logo.png" width="388" height="224" fetchpriority="high" alt="创物集 DIY拼豆">
+    </picture>
   </div>
 </template>
 <style>
@@ -12,7 +15,8 @@
     background: #fff8ed url('/static/images/assets/v13/launch/background.png') center / 100% 100%;
   }
   #store-launch img {width: min(85.6vw,468px); height: auto; max-height: 40dvh; object-fit: contain}
-  #store-launch img + img {width: min(51.7vw,280px); max-height: 25dvh}
+  #store-launch picture {display: contents}
+  #store-launch picture img {width: min(51.7vw,280px); max-height: 25dvh}
 </style>
 <script>
   (() => {
@@ -26,4 +30,4 @@
   })()
 </script>
 <link rel="preload" as="image" href="/static/images/assets/v13/home/hero.png">
-<link rel="preload" as="image" href="/static/images/assets/v13/home/panel.png">
+<link rel="preload" as="image" fetchpriority="low" href="/static/images/assets/v13/home/panel.png">

@@ -1,5 +1,6 @@
 import {
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -222,7 +223,7 @@ export function PixelEditorH5({
   }, [presetColors, selectedCode])
 
   const lastFrame = useRef<Frame | undefined>(undefined)
-  useEffect(() => {
+  useLayoutEffect(() => {
     const canvas = canvasRef.current
     if (canvas) {
       lastFrame.current = renderFrame({
@@ -278,8 +279,7 @@ export function PixelEditorH5({
     return { x: globalX, y: globalY }
   }
 
-  function paintAtPointer(event: ReactPointerEvent<HTMLCanvasElement>) {
-    const cell = resolvePointerCell(event)
+  function paintAtPointer(event: ReactPointerEvent<HTMLCanvasElement>, cell = resolvePointerCell(event)) {
     if (!cell) {
       return
     }
@@ -291,14 +291,13 @@ export function PixelEditorH5({
     lastCellRef.current = cell
 
     const code = tool === 'eraser' ? null : selectedCode || null
-    const cells = previousCell
-      ? rasterizeGridLine(previousCell, cell).slice(1)
-      : [cell]
+    const cells = previousCell ? rasterizeGridLine(previousCell, cell) : [cell]
     const start = strokeStartRef.current
     if (!start) return
     const frame = lastFrame.current
     const context = frame?.canvas.getContext('2d')
-    for (const { x, y } of cells) {
+    for (let i = previousCell ? 1 : 0; i < cells.length; i++) {
+      const { x, y } = cells[i]
       const current = workingMatrixRef.current
       if (current[y][x] === code) continue
       workingMatrixRef.current = paintStrokeCell(start, current, x, y, code)
@@ -308,8 +307,7 @@ export function PixelEditorH5({
     }
   }
 
-  function selectAtPointer(event: ReactPointerEvent<HTMLCanvasElement>) {
-    const cell = resolvePointerCell(event)
+  function selectAtPointer(event: ReactPointerEvent<HTMLCanvasElement>, cell = resolvePointerCell(event)) {
     if (!cell) return
 
     const previousCell = lastCellRef.current
@@ -366,7 +364,7 @@ export function PixelEditorH5({
       activePointerIdRef.current = event.pointerId
       event.currentTarget.setPointerCapture(event.pointerId)
       drawingRef.current = true
-      selectAtPointer(event)
+      selectAtPointer(event, cell)
       return
     }
 
@@ -381,7 +379,7 @@ export function PixelEditorH5({
     event.currentTarget.setPointerCapture(event.pointerId)
     drawingRef.current = true
     strokeStartRef.current = workingMatrixRef.current
-    paintAtPointer(event)
+    paintAtPointer(event, cell)
   }
 
   function finishStroke(event?: ReactPointerEvent<HTMLCanvasElement>) {
@@ -413,7 +411,13 @@ export function PixelEditorH5({
       return
     }
 
-    recordChange(previous, workingMatrixRef.current)
+    const next = workingMatrixRef.current
+    // Pointer events already painted this gesture on the visible surface.
+    const frame = lastFrame.current
+    if (!partitioned && frame?.matrix === previous && next !== previous) {
+      lastFrame.current = { ...frame, matrix: next }
+    }
+    recordChange(previous, next)
   }
 
   function fitCanvasToViewport() {

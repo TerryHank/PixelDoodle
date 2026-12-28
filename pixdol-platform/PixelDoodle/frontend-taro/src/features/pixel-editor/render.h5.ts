@@ -56,13 +56,32 @@ export function drawCell(context: CanvasRenderingContext2D, frame: Surface, x: n
 
 export function renderFrame(frame: Frame, previous?: Frame) {
   const { canvas, cell, colors, matrix, selected, labels } = frame
-  const context = canvas.getContext('2d')
+  // Request a low-latency canvas on browsers that support direct presentation.
+  const context = canvas.getContext('2d', { desynchronized: true })
   if (!context) return
   const width = (matrix[0]?.length ?? 1) * cell
   const height = Math.max(1, matrix.length) * cell
-  if (previous?.canvas === canvas && previous.cell === cell && previous.colors === colors &&
-      previous.labels === labels && previous.selected === selected &&
-      canvas.width === width && canvas.height === height &&
+  const sameSurface = previous?.canvas === canvas && previous.cell === cell &&
+    previous.colors === colors && previous.labels === labels &&
+    canvas.width === width && canvas.height === height
+  // A large deselection is cheaper as a single grid pass than thousands of cell restores.
+  if (sameSurface && previous.matrix === matrix &&
+      previous.selected.size - selected.size <= matrix.length * (matrix[0]?.length ?? 0) / 3) {
+    if (previous.selected === selected) return frame
+    // Restore removed highlights and paint new overlays directly on the existing grid.
+    for (const selection of [previous.selected, selected]) {
+      const other = selection === selected ? previous.selected : selected
+      for (const key of selection) {
+        if (other.has(key)) continue
+        const [x, y] = key.split(':').map(Number)
+        if (matrix[y]?.[x] === undefined) continue
+        if (selection === selected) highlight(context, x * cell, y * cell, cell)
+        else drawCell(context, frame, x, y, matrix[y][x])
+      }
+    }
+    return frame
+  }
+  if (sameSurface && previous.selected === selected &&
       matrix.filter((row, y) => row !== previous.matrix[y]).length <= Math.max(1, matrix.length / 3)) {
     for (let y = 0; y < matrix.length; y++) {
       const row = matrix[y]

@@ -78,7 +78,11 @@ async function request(path: string, method: string, payload?: unknown, etag?: s
 export async function getDashboard(params: string, etag?: string) {
   const response = await request('/reports' + params + '&dashboard=1', 'GET', undefined, etag)
   if (response.status === 304) return null
-  return { data: await response.json(), etag: response.headers.get('ETag') || undefined }
+  return {
+    data: await response.json(),
+    etag: response.headers.get('ETag') || undefined,
+    ledgerTag: response.headers.get('X-PixDol-Ledger')
+  }
 }
 
 export async function api(path: string, payload?: any, method = payload ? 'POST' : 'GET', download = false) {

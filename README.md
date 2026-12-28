@@ -1,6 +1,6 @@
 # PixelDoodle
 
-门店集成版请查看 [PixDol V2.1.1 熊仔版](pixdol-platform/docs/V2.1.1.md)。[下载运行包](https://github.com/TerryHank/PixelDoodle/releases/tag/pixdol-v2.1.1-bear)
+门店集成版请查看 [PixDol V2.1.2 熊仔版](pixdol-platform/docs/V2.1.2.md)。[下载运行包](https://github.com/TerryHank/PixelDoodle/releases/tag/pixdol-v2.1.2-bear)
 
 PixelDoodle（像素豆绘）是一个“图片转拼豆图 + ESP32 点阵显示”的完整项目，包含：
 

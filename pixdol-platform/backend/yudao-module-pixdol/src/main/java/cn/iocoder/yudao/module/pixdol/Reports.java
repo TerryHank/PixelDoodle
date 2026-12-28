@@ -34,8 +34,8 @@ class Reports {
 
   private record Snapshot(Map<String, Object> data,
                           Supplier<List<Map<String, Object>>> refresh,
-                          Map<String, Object> health,
-                          List<Map<String, Object>> faults,
+                          Monitoring monitoring,
+                          String ledgerTag,
                           ResponseEntity<byte[]> response) {}
 
   Reports(Db db, Access access, Statistics stats) {
@@ -152,28 +152,13 @@ class Reports {
     scoped.put("store", s);
     var key = new ReportKey(db.reportRevision.get(), Map.copyOf(scoped));
     var snapshot = snapshots.get(key);
-    // Heartbeats and fault alerts can change without a new order or audit event.
-    var health =
-        db.one(
-            "select count(*) devices,coalesce(sum(case when last_seen>=? then 1 else 0 end),0)"
-                + " online,coalesce(sum(case when fault is not null then 1 else 0 end),0) faults"
-                + " from pd_device where (?='' or store_id=?)",
-            db.now() - db.heartbeat * 1000L,
-            s,
-            s);
-    var faults =
-        db.list(
-            "select object_id,count(*) incidents from pd_alert where (?='' or store_id=?) and kind"
-                + " in ('FAULT','OFFLINE') and created>=? and created<? group by object_id order by"
-                + " incidents desc",
-            s,
-            s,
-            start,
-            end);
-    if (snapshot != null && snapshot.refresh() == null
-        && health.equals(snapshot.health()) && faults.equals(snapshot.faults())) {
-      return snapshot.response();
+    long revision = db.deviceRevision.get();
+    long now = db.now();
+    var monitoring = snapshot == null ? null : snapshot.monitoring();
+    if (monitoring == null || !monitoring.valid(revision, now)) {
+      monitoring = monitor(s, start, end, revision, now);
     }
+
     Map<String, Object> result;
     Supplier<List<Map<String, Object>>> refresh;
     if (snapshot == null) {
@@ -181,19 +166,60 @@ class Reports {
       result = summarize(p, scoped, usage);
       refresh = usage.refresh();
     } else {
-      result = new LinkedHashMap<>(snapshot.data());
       refresh = snapshot.refresh();
-      if (refresh != null) result.put("usage", refresh.get());
+      var daily = refresh == null ? null : refresh.get();
+      var previous = snapshot.data();
+      if ((daily == null || daily.equals(previous.get("usage")))
+          && monitoring.health().equals(previous.get("health"))
+          && monitoring.faults().equals(previous.get("faults"))) {
+        if (monitoring != snapshot.monitoring()) {
+          snapshots.put(key, new Snapshot(previous, refresh, monitoring,
+              snapshot.ledgerTag(), snapshot.response()));
+        }
+        return snapshot.response();
+      }
+      result = new LinkedHashMap<>(previous);
+      if (daily != null) result.put("usage", daily);
     }
-    result.put("health", health);
-    result.put("faults", faults);
+    result.put("health", monitoring.health());
+    result.put("faults", monitoring.faults());
     byte[] json = db.write(result).getBytes(StandardCharsets.UTF_8);
+    String etag = hash(json);
+    // Keep financial charts stable when only device state or elapsed time changed.
+    String ledgerTag = snapshot == null ? etag : snapshot.ledgerTag();
     var response = ResponseEntity.ok().contentType(MediaType.APPLICATION_JSON)
-        .header("Cache-Control", "private, no-cache").eTag(hash(json)).body(json);
+        .header("Cache-Control", "private, no-cache")
+        .header("X-PixDol-Ledger", ledgerTag).eTag(etag).body(json);
     if (db.reportRevision.get() == key.revision()) {
-      snapshots.put(key, new Snapshot(result, refresh, health, faults, response));
+      snapshots.put(key, new Snapshot(result, refresh, monitoring, ledgerTag, response));
     }
     return response;
+  }
+
+  private record Monitoring(long revision, long checked, long expires,
+                            Map<String, Object> health, List<Map<String, Object>> faults) {
+    boolean valid(long current, long now) {
+      return current == revision && now >= checked && now <= expires;
+    }
+  }
+
+  private Monitoring monitor(String store, long start, long end, long revision, long now) {
+    long timeout = db.heartbeat * 1000L;
+    long cutoff = now - timeout;
+    var health = db.one(
+        "select count(*) devices,coalesce(sum(case when last_seen>=? then 1 else 0 end),0)"
+            + " online,coalesce(sum(case when fault is not null then 1 else 0 end),0) faults,"
+            + " min(case when last_seen>=? then last_seen end) oldest"
+            + " from pd_device where (?='' or store_id=?)",
+        cutoff, cutoff, store, store);
+    Number oldest = (Number) health.remove("oldest");
+    long expires = oldest == null ? Long.MAX_VALUE : oldest.longValue() + timeout;
+    var faults = db.list(
+        "select object_id,count(*) incidents from pd_alert where (?='' or store_id=?) and kind"
+            + " in ('FAULT','OFFLINE') and created>=? and created<? group by object_id order by"
+            + " incidents desc",
+        store, store, start, end);
+    return new Monitoring(revision, now, expires, health, faults);
   }
 
   private Map<String, Object> summarize(Principal p, Map<String, String> filters, Usage usage) {
@@ -231,6 +257,8 @@ class Reports {
     private final boolean dashboard;
     private List<Entry> entries = new ArrayList<>();
     private String firstDay;
+    private String currentDay;
+    private long dayStart;
 
     LedgerSummary(List<Map<String, Object>> usage, boolean dashboard) {
       this.dashboard = dashboard;
@@ -241,7 +269,12 @@ class Reports {
     public void processRow(ResultSet row) throws SQLException {
       long amount = row.getLong("total");
       long at = row.getLong("at_ms");
-      String day = date(at);
+      // The query is ordered by time. Convert to a Shanghai date once per day.
+      if (currentDay == null || at < dayStart) {
+        dayStart = day(at);
+        currentDay = date(at);
+      }
+      String day = currentDay;
       String collector = row.getString("collector");
       long fee = row.getLong("fee");
       total.merge(amount > 0 ? "paid" : "refund", Math.abs(amount), Long::sum);

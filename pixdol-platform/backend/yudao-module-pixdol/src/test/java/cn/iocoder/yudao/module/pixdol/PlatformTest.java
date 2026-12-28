@@ -27,6 +27,21 @@ class PlatformTest {
   @Autowired Orders orders;
   @Autowired Devices devices;
   @Autowired Reconciliation bills;
+  @Autowired Reports reports;
+
+  private static class TimedDb extends Db {
+    long time;
+
+    TimedDb(Db source) {
+      super(source.sql, source.clock, source.tx, source.json);
+      heartbeat = source.heartbeat;
+    }
+
+    @Override
+    long now() {
+      return time;
+    }
+  }
 
   private MockHttpServletRequest admin() {
     var r = new MockHttpServletRequest();
@@ -34,6 +49,67 @@ class PlatformTest {
         "Authorization",
         "Bearer " + access.login(Map.of("login", "admin", "password", "PixDol-demo")).get("token"));
     return r;
+  }
+
+  @Test
+  void dashboardRechecksDevicesAndHonorsHeartbeatExpiry() {
+    var request = admin();
+    var shop = (Map<?, ?>) management.create(request, Map.of(
+        "name", "状态刷新", "login", "monitor-test", "password", "test", "price", 1000));
+    var store = shop.get("id").toString();
+    var bound = (List<?>) management.bind(request,
+        Map.of("store_id", store, "serials", "REPORT-A", "deposit", 1000));
+    String secret = ((Map<?, ?>) bound.get(0)).get("secret").toString();
+    var q = Map.of("store", store, "dashboard", "1");
+    var initial = reports.summary(request, q);
+    assertSame(initial, reports.summary(request, q));
+    devices.event("REPORT-A", secret, Map.of("event", "FAULT", "fault", "test"));
+    var fault = (org.springframework.http.ResponseEntity<?>) reports.summary(request, q);
+    var data = db.read(new String((byte[]) fault.getBody(), java.nio.charset.StandardCharsets.UTF_8));
+    var health = (Map<?, ?>) data.get("health");
+    assertEquals(1, health.get("online"));
+    assertEquals(1, health.get("faults"));
+    assertFalse(health.containsKey("oldest"));
+    assertEquals(1, ((List<?>) data.get("faults")).size());
+    devices.event("REPORT-A", secret, Map.of("event", "RECOVER"));
+    var recovered = reports.summary(request, q);
+    assertNotSame(fault, recovered);
+    var clock = new TimedDb(db);
+    long seen = num(db.one("select last_seen from pd_device where id=?", "REPORT-A"), "last_seen");
+    long expiry = seen + db.heartbeat * 1000L;
+    clock.time = expiry;
+    var atTime = new Reports(clock, access, new Statistics(clock));
+    var online = atTime.summary(request, q);
+    assertSame(online, atTime.summary(request, q));
+    clock.time = expiry + 1;
+    assertNotSame(online, atTime.summary(request, q));
+  }
+
+  @Test
+  void runningSessionsMatchFullAggregationAcrossMidnight() {
+    var request = admin();
+    var shop = (Map<?, ?>) management.create(request, Map.of(
+        "name", "跨日", "login", "running-test", "password", "test", "price", 1000));
+    var store = shop.get("id").toString();
+    management.bind(request, Map.of("store_id", store, "serials", "RUN-A RUN-B", "deposit", 1000));
+    management.rule(request, Map.of("store_id", store, "collector", "STORE", "shop_bp", 10000));
+    long today = day(db.now());
+    for (var serial : List.of("RUN-A", "RUN-B")) {
+      var code = db.one("select code from pd_device where id=?", serial).get("code");
+      var order = (Map<?, ?>) orders.create(Map.of(
+          "channel", "WX", "scene", "DYNAMIC", "code", code, "key", id()));
+      db.run("update pd_order set started=?,paid_at=?,stage='RUNNING' where id=?",
+          today - 4000, today - 4000, order.get("id"));
+    }
+    var clock = new TimedDb(db);
+    var timed = new Statistics(clock);
+    long start = today - 90 * DAY, end = today + 2 * DAY;
+    clock.time = today + 1000;
+    var usage = timed.usage(store, start, end);
+    for (long delta : new long[] {1001, 75000, DAY, DAY + 1, DAY + 97000, -5000}) {
+      clock.time = today + delta;
+      assertEquals(timed.usage(store, start, end).daily(), usage.refresh().get());
+    }
   }
 
   @Test
